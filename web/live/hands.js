@@ -117,7 +117,8 @@ export class Hands {
     const keys = this.mode === 'far' ? ['L', 'R'] : this.mode === 'near' ? ['F'] : [];
     return { mode: this.mode, requested_mode: this.requestedMode, loading: this.loading,
       load_error: this.loadError || null, models: Object.fromEntries(keys.map(k => [k, this.models[k]])),
-      crop_policy: this.mode === 'far' ? HS : null, association_policy: this.instrument ? 'anthony-distinct-body-wrists-v1' : 'browser-pose-wrist-v1' };
+      crop_policy: this.mode === 'far' ? HS : null, association_policy: this.instrument ? 'anthony-distinct-body-wrists-v1' :
+        this.onLandmarks ? 'distinct-body-wrists-v1' : 'browser-pose-wrist-v1' };
   }
 
   // f: live features (pose, in video pixels), tMs: a rising timestamp
@@ -127,14 +128,16 @@ export class Hands {
     if (this.loading || this.mode === 'off' || !f) {
       observation.status = this.loading ? 'skipped' : this.mode === 'off' ? 'disabled' : 'skipped';
       observation.reason = this.loading ? 'model_loading' : this.mode === 'off' ? 'tracking_off' : 'pose_unavailable';
+      this.onLandmarks?.('left', null, tMs / 1000);
+      this.onLandmarks?.('right', null, tMs / 1000);
       return observation;
     }
     const t = tMs / 1000, t0 = performance.now(), W = video.videoWidth, H = video.videoHeight;
     if (this.mode === 'far') {
       // alternate hands frame by frame: each hand at half the frame rate
       const side = this.n++ % 2 ? 'R' : 'L', [wj, ej] = this.joints(side);
-      const w = f.pos(wj), e = f.pos(ej), hand = this[side];
-      if (!w || f.conf(wj) < 0.3) { hand.update(null, t);
+      const w = f.pos(wj), e = f.pos(ej);
+      if (!w || f.conf(wj) < 0.3) { this.updateHand(side, null, t);
         observation.reason = 'wrist_unavailable'; observation.attempted_side = side; return observation; }
       const c = e ? [w[0] + HS.reach * (w[0] - e[0]), w[1] + HS.reach * (w[1] - e[1])] : w;
       const sz = Math.max(HS.cropMinPx, HS.cropTorso * f.L), box = [c[0] - sz / 2, c[1] - sz / 2, sz, sz];
@@ -146,7 +149,7 @@ export class Hands {
         raw.associations[side] = r.landmarks?.length ? 0 : null;
         observation.inferences.push(raw);
       }
-      hand.update(this.pick(r, 0, box, W, H), t);
+      this.updateHand(side, this.pick(r, 0, box, W, H), t);
     } else {
       const ts = Math.max(tMs, (this.tLast.F ?? 0) + 1); this.tLast.F = ts;
       const r = this.rec.F.recognizeForVideo(video, ts);
@@ -154,7 +157,7 @@ export class Hands {
       if (raw) observation.inferences.push(raw);
       // assign detected hands to her wrists by distance (handedness labels assume a mirrored selfie)
       const found = (r.landmarks || []).map((lm, i) => this.pick(r, i, [0, 0, W, H], W, H));
-      const matched = this.instrument ? associateHands(found, Object.fromEntries(['L', 'R'].map(side => {
+      const matched = this.instrument || this.onLandmarks ? associateHands(found, Object.fromEntries(['L', 'R'].map(side => {
         const joint = this.joints(side)[0]; return [side, f.conf(joint) >= 0.3 ? f.pos(joint) : null];
       }))) : null;
 
@@ -162,7 +165,7 @@ export class Hands {
         if (matched) {
           const best = matched[side] || null;
           if (raw) raw.associations[side] = best?.candidateIndex ?? null;
-          this[side].update(best, t); continue;
+          this.updateHand(side, best, t); continue;
         }
         const w = f.pos(this.joints(side)[0]);
         let best = null, bd = Infinity;
@@ -170,12 +173,17 @@ export class Hands {
           if (dd < bd) { bd = dd; best = h; } }
         if (best && found.length > 1) found.splice(found.indexOf(best), 1);
         if (raw) raw.associations[side] = best?.candidateIndex ?? null;
-        this[side].update(best, t);
+        this.updateHand(side, best, t);
       }
     }
     this.ms = performance.now() - t0;
     observation.status = 'completed';
     return observation;
+  }
+
+  updateHand(side, result, t) {
+    this[side].update(result, t);
+    this.onLandmarks?.(side === 'L' ? 'left' : 'right', result?.spatialLandmarks, t);
   }
 
   drawCrop(video, [x, y, w, h], W, H) {       // clamp the source rect; pad the rest black
@@ -195,7 +203,7 @@ export class Hands {
     if (!r || !r.landmarks || !r.landmarks[i]) return null;
     const lm = r.landmarks[i].map(p => ({ x: p.x, y: p.y, px: x + p.x * w, py: y + p.y * h }));
     const g = r.gestures && r.gestures[i] && r.gestures[i][0];
-    return { lm, candidateIndex: i, gesture: g ? g.categoryName : 'None', score: g ? g.score : 0, box: [x, y, w, h] };
+    return { lm, spatialLandmarks: r.worldLandmarks?.[i] || r.landmarks[i], candidateIndex: i, gesture: g ? g.categoryName : 'None', score: g ? g.score : 0, box: [x, y, w, h] };
   }
 
   // sources for the mapping matrix, and the total finger count

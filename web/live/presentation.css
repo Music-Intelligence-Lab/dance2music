@@ -84,3 +84,9 @@ body.perf #performanceView { position: fixed; }
 .gesture-chart th, .gesture-chart td { padding: 7px; border: 1px solid var(--line); text-align: center; }
 .gesture-chart th { color: var(--ink); font-weight: 500; }
 .gesture-chart:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+#spectralKnobs .knob { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 4px; margin: 8px 0 14px; }
+#spectralKnobs .knob > span, #spectralKnobs .bar, #spectralKnobs input { grid-column: 1 / -1; }
+#spectralKnobs .bar { position: relative; height: 18px; background: var(--bg); }
+#spectralKnobs .bar i { display: block; height: 100%; background: var(--accent); opacity: .25; }
+#spectralKnobs .bar span { position: absolute; inset: 0 4px; font-variant-numeric: tabular-nums; color: var(--ink); }

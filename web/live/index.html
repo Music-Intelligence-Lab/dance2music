@@ -253,7 +253,23 @@
     <option value="fingers">six chords from fingers (needs hands)</option>
     <option value="twofive">ii–V–I from pose</option>
     <option value="twofive_alt">ii–V–I, strong movement alters V</option>
-    <option value="fixed">one chord (A minor add9)</option></select></label>
+    <option value="fixed">one chord (A minor add9)</option>
+    <option value="spectral">Spectral Bass</option></select></label>
+  <div id="spectralControls" class="instrument-controls" hidden>
+    <label>Version <select id="spectralVersion"><option value="classic">Classic</option><option value="routed">Routed</option></select></label>
+    <p class="note">Raise or spread your hands to shape the bass. Stroke up or down to step through D Dorian.</p>
+    <button id="spectralCalibrate" disabled>Calibrate upright</button>
+    <div id="spectralCalibration" class="status" role="status"></div>
+    <label>Stroke needs <select id="spectralThreshold"><option value="3">Light flick</option><option value="4.5" selected>Clear stroke</option><option value="6">Strong stroke</option></select></label>
+    <label>Groove <select id="spectralGroove"><option value="on">92 BPM · drums and open fifth</option><option value="off">Bass alone</option></select></label>
+    <label>Notes land <select id="spectralTiming"><option value="eighth">Next eighth with groove</option><option value="now">Immediately</option></select></label>
+    <div id="spectralRouted" hidden>
+      <p class="note">Turn on Hands → Tracking for hand-controlled volume.</p>
+      <label>LFO moves <select id="spectralTarget"><option value="peak">Peak position</option><option value="bright">Brightness</option><option value="tremolo">Volume (tremolo)</option><option value="vibrato">Pitch (vibrato)</option></select></label>
+      <details class="help"><summary>Knob routing</summary><div id="spectralKnobs"></div>
+        <button id="spectralReset">Reset routing</button></details>
+    </div>
+  </div>
   <div class="rules" id="rules"></div>
   <div id="instrumentControls" class="instrument-controls" hidden>
     <label>Root control <select id="rootMode"><option value="interval">relative intervals</option>

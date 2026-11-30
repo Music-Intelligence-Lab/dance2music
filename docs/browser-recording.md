@@ -13,6 +13,15 @@ is one `dance2music-<UTC-time>-<session-id>.zip` containing:
 - `metadata.json`, `recording_meta.json`, `sensor-assignments.json`: Python and
   Soniqflow assignment metadata, included even in takes without watches.
 
+Spectral Bass adds `spectral-bass-classic.csv` or `spectral-bass-routed.csv`
+for each version used, including both when a take switches versions. The `t`
+column measures seconds from recording start. The manifest configuration
+history includes version, calibration and control settings. The
+`spectral_note_changes` timeline logs each played scale step with its version,
+MIDI note, direction and recording-relative `timestamp_s`. Each tracked
+spectral frame also carries its current controls and note in
+`analysis.spectral_bass`.
+
 Recording always includes the body pose. Detailed hands are included when
 enabled; off/near/far changes are preserved within the recording. Sound-only
 recordings also include movement observations. All packaging stays in the

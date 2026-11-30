@@ -1,7 +1,8 @@
 // Spectral bass: camera (or a video) → MediaPipe Pose → measure.js (shared with the
 // Movement Dictionary) → spectral.js (controls, strokes) → sound.js, drawn by view.js.
 import { Dictionary } from '../movement-dictionary/measure.js';
-import { SP, controls, centroid, Strokes, SOURCES, KNOBS, knobs, defaultRouting, lfoHz } from './spectral.js';
+import { SP, controls, centroid, Strokes, KNOBS, knobs, defaultRouting, lfoHz } from './spectral.js';
+import { knobPanel } from './knob-panel.js';
 import { Hands } from './hands.js';
 import { Sound } from './sound.js';
 import { View, noteName } from './view.js';
@@ -28,31 +29,11 @@ const opts = () => ({ accomp: $('accomp').value === '1', quantise: $('quantise')
 
 // the knob table: one row per knob, its source, ⇄ to reverse it, a slider when held
 let routing = { ...defaultRouting(), ...store.get('routing', {}) };
-const bars = {};
-function buildKnobs() {
-  const box = $('knobs'); box.innerHTML = '';
-  for (const [id, label] of KNOBS) {
-    const r = routing[id], row = document.createElement('div'); row.className = 'knob';
-    const sel = document.createElement('select');
-    sel.innerHTML = Object.entries(SOURCES).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join('') + '<option value="fixed">held (slider)</option>';
-    sel.value = r.src;
-    const inv = document.createElement('button'); inv.className = 'inv' + (r.inv ? ' on' : ''); inv.textContent = '⇄'; inv.title = 'reverse';
-    const bar = document.createElement('div'); bar.className = 'bar'; bar.innerHTML = '<i></i><span></span>';
-    const sl = document.createElement('input'); sl.type = 'range'; sl.min = 0; sl.max = 1; sl.step = 0.01; sl.value = r.value; sl.hidden = r.src !== 'fixed';
-    const save = () => store.set('routing', routing);
-    sel.onchange = () => { r.src = sel.value; sl.hidden = r.src !== 'fixed'; save(); };
-    inv.onclick = () => { r.inv = !r.inv; inv.classList.toggle('on', r.inv); save(); };
-    sl.oninput = () => { r.value = +sl.value; save(); };
-    row.append(Object.assign(document.createElement('span'), { textContent: label }), sel, inv, bar, sl);
-    box.append(row); bars[id] = bar;
-  }
-}
-buildKnobs();
-$('reset').onclick = () => { routing = defaultRouting(); store.set('routing', routing); buildKnobs(); };
-function showKnobs(k) {
-  for (const [id, , , , fmt] of KNOBS) { const b = bars[id]; if (!b || !k) continue;
-    b.firstChild.style.width = `${Math.round(100 * k[id])}%`; b.lastChild.textContent = fmt(k[id]); }
-}
+const buildKnobs = () => knobPanel($('knobs'), routing, () => store.set('routing', routing));
+let showKnobs = buildKnobs();
+$('reset').onclick = () => {
+  routing = defaultRouting(); store.set('routing', routing); showKnobs = buildKnobs();
+};
 const status = s => ($('status').textContent = s);
 sound.onNote = (m, dir) => noteLog.push({ m, dir, at: performance.now() });
 

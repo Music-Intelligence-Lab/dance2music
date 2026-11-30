@@ -6,6 +6,7 @@ import { SOURCES, DESTS, PRESETS, defaults, applyPreset, evaluate } from './mapp
 import { Bounce } from './bounce.js';
 import { Hands, GESTURES, HAND_EDGES } from './hands.js';
 import { Recorder } from './recorder.js';
+import { SpectralBass } from './spectral-bass.js';
 import { InstrumentController } from './instrument-controller.js';
 import { InstrumentFrames, instrumentChord, cameraConstraints } from './instrument-frame.js?v=linear-span-1';
 import { ROOT_NAMES, QUALITY_ROWS, SUFFIXES, symbol, rootColor } from './instrument-harmony.js';
@@ -65,11 +66,12 @@ const piano = new PianoPlayer(engine);
 const midi = new MidiOutput({ notify: midiStatus });
 const phone = new URLSearchParams(location.search).has('phone');
 const initialMode = store.get('mode', phone ? 'instrument' : 'six');
-let follower = new ChordFollower(initialMode === 'instrument' ? 'six' : initialMode);
+let follower = new ChordFollower(['instrument', 'spectral'].includes(initialMode) ? 'six' : initialMode);
 const instrument = new InstrumentController({ root_mode: store.get('rootMode', 'interval') });
 const instrumentFrames = new InstrumentFrames();
 const midiSpan = new MidiSpan();
 let lastInstrument = null, controllerMs = 0;
+const isSpectral = () => $('mode').value === 'spectral';
 const isInstrument = () => $('mode').value === 'instrument';
 // Display aliases only: tracking/controller/replay/MIDI retain their existing L/R IDs.
 const displayedHand = side => side === 'L' ? 'R' : side === 'R' ? 'L' : side;
@@ -79,6 +81,18 @@ function currentChord() {
     root_midi: instrument.root_midi, notes: instrument.notes }) : follower.chord();
 }
 const bounce = new Bounce(), hands = new Hands(), recorder = new Recorder();
+const spectral = new SpectralBass(cv, store, syncSpectral, recordConfiguration, (version, note, direction) => {
+  if (recorder.active) recorder.observations.spectralNote(version, note, direction, performance.now());
+});
+function syncSpectral() {
+  hands.onLandmarks = null;
+  if (!running) return;
+  engine.setSpectralMode(isSpectral());
+  if (isSpectral()) {
+    spectral.start(engine.ctx, engine.spectralInput);
+    if (spectral.routed) hands.onLandmarks = (side, points, t) => spectral.hands.observe(side, points, t);
+  } else spectral.stop();
+}
 const watchPlots = new WatchPlots($('watchPlots'));
 // The former show/hide preference now controls the disclosure, keeping its
 // header reachable whenever a watch is connected.
@@ -329,7 +343,7 @@ async function start() {
     engine.setChord(currentChord(), true);
     applyMix(); applySens(); watchAudio();
     piano.setListening($('pianoListening').value,sceneWanted()&&$('sceneMode').value==='floor-piano');
-    running = true; starting = false; $('badge').hidden = false;
+    running = true; starting = false; syncSpectral(); $('badge').hidden = false;
     action($('go'), 'Stop', 'stop'); $('go').disabled = false; lockSessionOptions();
     $('rec').disabled = !window.MediaRecorder || recorder.busy || !!recorder.pending;
     status('Running · move to make music');
@@ -346,6 +360,7 @@ async function stop() {
   if (stopping) return;
   stopping = true; starting = false; ++sessionGeneration; ++sourceGeneration; ++modelGeneration;
   midi.silence(true);
+  spectral.stop(); hands.onLandmarks = null;
   running = false; scene.stop(); $('go').disabled = true; lockSessionOptions();
   piano.stop();
   const magentaStopped=magenta.stop();
@@ -407,8 +422,14 @@ function loop() {
         const t = (now - t0) / 1000;
         const f = lms ? feats.update(lms.map(p => ({ x: p.x, y: p.y, visibility: p.visibility })), t, W, H) : null;
         try { rawHands = hands.detect(v, f, now, recorder.active); }
-        catch (error) { rawHands = { mode: hands.mode, status: 'error', error: error.message, inferences: [] }; }
-        if (isInstrument()) {
+        catch (error) {
+          rawHands = { mode: hands.mode, status: 'error', error: error.message, inferences: [] };
+          hands.onLandmarks?.('left', null, now / 1000);
+          hands.onLandmarks?.('right', null, now / 1000);
+        }
+        if (isSpectral()) {
+          spectral.update(lms, res.worldLandmarks?.[0], now, W, H);
+        } else if (isInstrument()) {
           frameGestureEvents = [];
           const started = performance.now();
           const frame = instrumentFrames.read(lms, hands, now / 1000, W, H, res.worldLandmarks?.[0]);
@@ -430,6 +451,9 @@ function loop() {
           const bo = lastBounce;
           Object.assign(f, hands.sources(), { bounce: bo ? bo.prob : 0,
                                               bounceTempoN: bo ? Math.min(1, Math.max(0, (bo.tempo - 50) / 130)) : 0 });
+        }
+        if (f && !isSpectral()) {
+          const bo = lastBounce;
           if (isInstrument()) frozen = false;
           else { gestureActions(t); follower.update(f, t, hands, frozen); }
           engine.setChord(currentChord());
@@ -442,13 +466,14 @@ function loop() {
                           offsetMs: +$('syncOff').value, accent: $('accent').value };
           engine.update(f, lastVals, DESTS, mirror(), drums);
           for (const ev of f.events) flashes.push({ ...ev, t0: now });
-        } else { engine.idle(); midi.silence(); }
+        } else if (!f && !isSpectral()) { engine.idle(); midi.silence(); }
         for(const event of touchEvents)event.sound=engine.touchObject(event,mirror());
         lastF = f;
         if (recorder.active) recorder.observe({ ...timing, configuration: recordingConfiguration(),
           pose: rawPose, hands: rawHands,
           analysis: { features: f, hand_display_state: handDisplayState(hands, recorder.t0),
-            bounce: lastBounce, chord: currentChord(), instrument: isInstrument() ? lastInstrument : null, mapped_controls: f ? lastVals : null,
+            ...(isSpectral() ? { spectral_bass: spectral.observation() } : {}),
+            bounce: lastBounce, chord: isSpectral() ? null : currentChord(), instrument: isInstrument() ? lastInstrument : null, mapped_controls: f ? lastVals : null,
             drums_enabled: drumsEnabled, bounce_gate: bounceOn, chord_held: frozen,
             feature_clock_offset_s: (t0 - recorder.t0) / 1000,
             gesture_transitions: f ? frameGestureEvents : [],
@@ -459,6 +484,7 @@ function loop() {
         if (recorder.active) recorder.observe({ ...timing, configuration: recordingConfiguration(),
           pose: rawPose || snapshotPose(null, error.message), hands: rawHands, analysis: null, analysis_error: error.message });
         status('frame analysis failed: ' + error.message);
+        if (isSpectral()) spectral.update(null, null, now, W, H);
         engine.idle(); midi.silence(); lastF = null;
         if (isInstrument() && now / 1000 > (instrument.last_time ?? -1)) {
           lastInstrument = instrument.update(instrumentFrames.read(null, hands, now / 1000, W, H));
@@ -542,6 +568,13 @@ function draw() {
   g.clearRect(0, 0, cv.width, cv.height);
   g.setTransform(mirror() ? -k : k, 0, 0, k, mirror() ? cv.width : 0, 0);
   const f = lastF;
+  if (isSpectral()) {
+    spectral.draw(k, mirror());
+    const [version, name, color] = spectral.label;
+    $('sym').textContent = version; $('sym').style.color = color; $('deg').textContent = name;
+    handReadout(); if (f) meters(f);
+    return;
+  }
   if (!f) { sparks = []; sparkGroups = {}; g.setTransform(1, 0, 0, 1, 0, 0); return; }
   const p = f.pos, lw = 2 / s;
   // rule guides
@@ -913,7 +946,8 @@ RULES.fingers = [['I', '1 finger (both hands together)'], ['ii', '2 fingers'], [
                  ['IV', '4 fingers'], ['V', '5 fingers'], ['vi', '6 or more'], ['', 'no fingers (fists) holds the chord; needs hand tracking on']];
 function showRules() {
   const m = $('mode').value;
-  $('instrumentControls').hidden = m !== 'instrument'; $('gestures').hidden = m === 'instrument';
+  $('spectralControls').hidden = !isSpectral();
+  $('instrumentControls').hidden = m !== 'instrument'; $('gestures').hidden = isInstrument() || isSpectral();
   $('gestureNote').hidden = m !== 'instrument';
   $('rules').innerHTML = (RULES[m] || []).map(([d, t]) =>
     `<div data-r="${d}"><b style="color:${DEG[d]}">${d}</b>${t}</div>`).join('') +
@@ -922,14 +956,17 @@ function showRules() {
 $('mode').onchange = () => {
   midi.silence(true);
   store.set('mode', $('mode').value);
-  follower = new ChordFollower(isInstrument() ? 'six' : $('mode').value);
+  if (!isSpectral()) follower = new ChordFollower(isInstrument() ? 'six' : $('mode').value);
+  lastVals = null; frameGestureEvents = []; flashes = []; frozen = false;
   instrument.reset(); instrumentFrames.reset(); midiSpan.reset(); lastInstrument = null; sparks = []; sparkGroups = {};
   hands.instrument = isInstrument(); hands.L.reset(); hands.R.reset();
   if (isInstrument() && $('handMode').value === 'off') { $('handMode').value = 'far'; $('handMode').onchange(); }
   if (store.get('timbre', null) === null) {
     $('timbre').value = isInstrument() ? 'native' : 'saw'; engine.setTimbre($('timbre').value);
   }
-  showRules(); instrumentReadout(); configureMidi(); if (engine.ctx) { applyMix(); engine.setChord(currentChord(), true); }
+  showRules(); instrumentReadout(); configureMidi(); syncSpectral();
+  if (running) { applyMix(); if (!isSpectral()) engine.setChord(currentChord(), true); }
+  recordConfiguration();
 };
 hands.instrument = isInstrument();
 if (isInstrument() && $('handMode').value === 'off') $('handMode').value = 'far';
@@ -1056,6 +1093,7 @@ function recordingConfiguration() {
     pose_model: poseModel, hands: hands.configuration(),
     scene: { ...scene.configuration(), selected: $('sceneMode').value !== 'none',...($('sceneMode').value==='magenta'?{magenta:magenta.configuration()}:{}),...($('sceneMode').value==='floor-piano'?{piano:piano.configuration()}:{}) },
     preview_mirrored: mirror(), video_mirrored: mirror(),
+    ...(isSpectral() ? { spectral_bass: spectral.configuration() } : {}),
     harmony_mode: $('mode').value, instrument: isInstrument() ? { root_mode: instrument.root_mode,
       midi: { route: $('soundRoute').value, kind: $('midiKind').value, channel: +$('midiChannel').value } } : null, mapping, sensitivity: P, gesture_actions: actions,
     drum_mode: drumMode, timbre: engine.timbre, mix, sync_offset_ms: +$('syncOff').value };
@@ -1158,7 +1196,7 @@ async function toggleRecord() {
         recordMicrophone: $('recMic').checked, onMicrophoneStatus: recordingStatus,
         configuration: recordingConfiguration, onUnexpectedStop: () => finishRecording(),
         finalAnalysis: () => $('sceneMode').value==='magenta'?{magenta_events:magenta.takeEvents(recorder.t0)}:$('sceneMode').value==='floor-piano'?{piano_events:piano.takeEvents(recorder.t0)}:null,
-        label: () => { const c = currentChord(); return [c.symbol, c.degree, DEG[c.degree] || '#efe9df']; } });
+        label: () => { if (isSpectral()) return spectral.label; const c = currentChord(); return [c.symbol, c.degree, DEG[c.degree] || '#efe9df']; } });
       if (recorder.starting) {
         action($('rec'), 'Cancel recording', 'cancel');
         $('recMsg').textContent = 'Allow microphone access, or cancel recording.';

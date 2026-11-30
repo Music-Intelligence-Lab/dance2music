@@ -108,10 +108,13 @@ export function knobs(f, c, hands, routing) {
 export const toSpectrum = k => ({ bright: k.bright, peak: k.peak, sharp: k.sharp, lean: 2 * k.lean - 1, stretch: k.stretch, energy: k.rough });
 
 // the spectrum of a bass note at f0 under controls c: partial frequencies and gains (unit energy)
-export function spectrum(f0, c) {
+export function spectrum(f0, c, version = 'routed') {
   const slope = SP.slopeDark + (SP.slopeBright - SP.slopeDark) * c.bright;
   const fc = SP.peakLowHz * 2 ** (SP.peakOctaves * c.peak), B = SP.stretchMax * c.stretch * c.stretch;
-  const sharp = c.sharp ?? 0.35, pg = SP.peakGainMax * sharp, pw = SP.peakWidthWide + (SP.peakWidthNarrow - SP.peakWidthWide) * sharp;
+  const sharp = c.sharp ?? 0.35;
+  // The original instrument has a fixed +3 peak, 0.45 octaves wide.
+  const pg = version === 'classic' ? 3 : SP.peakGainMax * sharp;
+  const pw = version === 'classic' ? 0.45 : SP.peakWidthWide + (SP.peakWidthNarrow - SP.peakWidthWide) * sharp;
   const freqs = [], gains = [];
   for (let n = 1; n <= SP.partials; n++) {
     const fn = f0 * n * Math.sqrt(1 + B * n * n);
@@ -144,7 +147,7 @@ export function scaleStep(m, dir) {
 export class Strokes {
   constructor() { this.reset(); }
   reset() { this.h = {}; this.last = -1e9; }
-  update(f, t) {
+  update(f, t, threshold = SP.strokeAt) {
     const ev = [], I = f.geo.img, s = f.geo.bodyI || f.geo.torsoI || 1;
     for (const [hand, i] of [['left', LWR], ['right', RWR]]) {
       const p = I[i]; if (!p) continue;
@@ -153,10 +156,10 @@ export class Strokes {
         const dt = Math.max(1e-3, t - h.t), k = 1 - Math.exp(-dt / SP.strokeS);
         h.v = [h.v[0] + k * ((p[0] - h.prev[0]) / dt / s - h.v[0]), h.v[1] + k * ((p[1] - h.prev[1]) / dt / s - h.v[1])];
         const vy = h.v[1], vx = h.v[0];
-        if (h.armed && Math.abs(vy) > SP.strokeAt && Math.abs(vy) > SP.strokeRatio * Math.abs(vx) && t - this.last >= SP.strokeGapS) {
+        if (h.armed && Math.abs(vy) > threshold && Math.abs(vy) > SP.strokeRatio * Math.abs(vx) && t - this.last >= SP.strokeGapS) {
           ev.push({ type: 'stroke', hand, dir: vy < 0 ? 1 : -1, speed: Math.abs(vy) });   // image y points down
           h.armed = false; this.last = t;
-        } else if (!h.armed && Math.hypot(vx, vy) < SP.rearm * SP.strokeAt) h.armed = true;
+        } else if (!h.armed && Math.hypot(vx, vy) < SP.rearm * threshold) h.armed = true;
       }
       h.prev = p; h.t = t;
     }
