@@ -1,5 +1,24 @@
 # Project Status
 
+## 2026-11-30 - String Octave: Song from close up, camera messages
+
+- State: Branch experiments/string-octave-close-camera, local; not merged.
+- Problem: with the camera, the Duet was silent unless the performer stood far
+  away. Two rules meant for full-body footage: a body counted as offstage when
+  its torso was over a fifth of the picture's height, and the body reader
+  dropped a body whose hips it had never seen.
+- Changes: in the Song versions nearness no longer silences; hips below the
+  picture are taken where the tracker places them (measured on cropped footage:
+  within about 0.12 torso lengths); a hand out of the bottom of the picture
+  rests its line; with the legs out of sight the body counts as standing. The
+  camera source now says why a camera cannot be opened and tries the other
+  cameras. A Song MIDI file no longer repeats each line on a second track.
+- Verification: 18 Node tests pass (two new). On footage re-framed to end above
+  the hips and fed in as the camera, the deployed page wrote 0 notes in 30 s
+  and this branch 46 in 40 s. Scores of full-body clips change only in the
+  seconds where the dancer stands at the camera.
+- Not checked: a person at a real laptop camera after the change.
+
 ## 2026-11-25 - String Octave: Song versions (no harmony)
 
 - State: Added on branch experiments/string-octave-song; user asked for it on the

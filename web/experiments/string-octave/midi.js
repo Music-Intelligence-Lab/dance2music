@@ -94,7 +94,7 @@ export function smf(score, times) {
   const meta = (type, data) => [0xff, type, ...vlq(data.length), ...data];
   const text = s => [...new TextEncoder().encode(s)];
   tracks.push([0, ...meta(0x51, [0x07, 0xa1, 0x20]), 0, ...meta(0x03, text('dance2music string octave')), 0, ...meta(0x2f, [])]);
-  for (const p of PARTS) {
+  for (const p of (score.mode === 'song' ? ['s1', 's2'] : PARTS.filter(q => q !== 's1' && q !== 's2'))) {     // (the sung lines share channels 1 and 3 with the violins and cellos)
     const ch = CHANNEL[p] - 1, ev = msgs.filter(m => (m.bytes[0] & 0x0f) === ch);
     if (!ev.length) continue;
     const tr = [0, ...meta(0x03, text(PART_INFO[p].label))]; let tick = 0;

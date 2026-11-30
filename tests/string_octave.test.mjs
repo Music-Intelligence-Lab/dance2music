@@ -1,7 +1,7 @@
 // web/orchestra: the map of chords, the voicing, the arranger on a synthetic body, the MIDI file.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SIGNALS } from '../web/experiments/string-octave/analyze.js';
+import { SIGNALS, analyze } from '../web/experiments/string-octave/analyze.js';
 import { arrange, Arranger, chordOf, voice, DEFAULTS, PART_INFO } from '../web/experiments/string-octave/arrange.js';
 import { smf, messages, CHANNEL, MidiOut, MIDI_OPTS } from '../web/experiments/string-octave/midi.js';
 import { bowsOf } from '../web/experiments/string-octave/song.js';
@@ -224,7 +224,8 @@ test('song: live gives the same score; MIDI as bows with pitch bend, or as slurr
   assert.ok(Math.abs(b0.midi + semis - whole.curves.pitch1[fr(pb.t)]) < 0.3, 'note + bend is the pitch curve');
   MIDI_OPTS.song = 'notes'; const m2 = messages(whole, a.t);
   assert.equal(m2.filter(x => (x.bytes[0] & 0xf0) === 0x90).length, whole.notes.length); assert.ok(!m2.some(x => (x.bytes[0] & 0xf0) === 0xE0));
-  assert.ok(smf(whole, a.t).length > 500);
+  const file = smf(whole, a.t); let tracks = 0; for (let i = 0; i + 3 < file.length; i++) if (file[i] === 0x4d && file[i + 1] === 0x54 && file[i + 2] === 0x72 && file[i + 3] === 0x6b) tracks++;
+  assert.equal(tracks, 3, 'the file: a tempo track and one track a line');
   const j = judge(a, whole); assert.ok(j.total > 0 && j.total <= 1 && Object.values(j.scores).every(x => x >= 0 && x <= 1));
   assert.deepEqual(Object.keys(j.scores).sort(), ['expression', 'fit', 'line', 'phrasing', 'together']);
 });
@@ -238,4 +239,31 @@ test('song sound: every sounding stretch is carried by recordings near its pitch
   for (const c of cs) for (let i = fr(c.ta); i < fr(c.tb); i++) assert.ok(Math.abs(s.curves.pitch1[i] - c.e.midi) <= SONG_MIX.far + 2.5, 'never far from the pitch');
   let covered = 0, sounding = 0; for (let i = 0; i < a.n; i++) if (s.curves.amp1[i] > 0.004) { sounding++; if (cs.some(c => a.t[i] >= c.ta && a.t[i] <= c.tb)) covered++; }
   assert.equal(covered, sounding, 'all of it');
+});
+
+// ── a performer close to the camera: the hips and one hand are below the picture ──
+// 33 landmarks of an upright body. `far` puts the whole body in the picture; otherwise it is cut off above the hips,
+// where the tracker still places the hips but reports them unseen
+function skeleton(wristR, far) {
+  const s = far ? 0.3 : 1, oy = far ? 0.2 : 0.55, P = Array.from({ length: 33 }, () => [0.5, oy - 0.15 * s, 0.9]), Wd = Array.from({ length: 33 }, () => [0, -0.65, 0]);
+  const put = (j, x, y, vis, wx, wy) => { P[j] = [0.5 + x * s, oy + y * s, far ? 0.95 : vis]; Wd[j] = [wx, wy, 0]; };
+  put(11, 0.1, 0, 0.99, 0.18, -0.5); put(12, -0.1, 0, 0.99, -0.18, -0.5);                      // shoulders
+  put(23, 0.07, 0.5, 0.15, 0.1, 0); put(24, -0.07, 0.5, 0.15, -0.1, 0);                         // hips: y = 1.05, below the picture
+  put(13, 0.14, 0.3, 0.3, 0.22, -0.2); put(15, 0.15, 0.65, 0.1, 0.22, 0.1);                     // left arm hanging, the hand out of the bottom
+  put(14, -0.16, 0.5 * wristR, 0.95, -0.25, -0.5 + 0.5 * wristR); put(16, -0.18, wristR, 0.95, -0.28, -0.5 + wristR);   // right arm: wristR below (+) or above (−) the shoulder
+  for (const [j, y] of [[25, 1.0], [26, 1.0], [27, 1.5], [28, 1.5], [29, 1.55], [30, 1.55], [31, 1.6], [32, 1.6]]) put(j, j % 2 ? 0.07 : -0.07, y, 0.02, j % 2 ? 0.1 : -0.1, (y - 0.5) * 0.86);
+  return [P, Wd];
+}
+test('song: a performer close to the camera plays (hips below the picture); a hand out of the bottom rests', () => {
+  // her right hand rises from below the shoulder to above the head and falls again, every four seconds
+  const play = far => { const pose = { name: 'x', width: 640, height: 480, t: [], image: [], world: [], duration: 12 };
+    for (let i = 0; i < 360; i++) { const t = i / 30, [P, Wd] = skeleton(t < 1 ? 0.2 : 0.2 - 0.9 * (1 - Math.abs(2 * (((t - 1) / 4) % 1) - 1)), far); pose.t.push(t); pose.image.push(P); pose.world.push(Wd); }
+    const a = analyze(pose); return [a, arrange(a, DUET)]; };
+  const [a, s] = play(false);
+  assert.ok(a.sig.seen[330] === 1 && a.sig.near[330] > DEFAULTS.nearMax, 'the body is read, and it is closer than the four-voice texture allows');
+  assert.ok(a.sig.upR[330] > a.sig.upR[272] + 0.5, `the right hand's height follows it (${a.sig.upR[272].toFixed(2)} → ${a.sig.upR[330].toFixed(2)})`);
+  assert.ok(a.sig.upL[330] <= -0.39 && a.sig.level[330] > 0.9, 'the hand below the picture is at rest; with the legs out of sight she counts as standing');
+  assert.ok(line(s, 1).length >= 4 && line(s, 2).length === 0, `her right hand sings (${line(s, 1).length} notes), the hand out of the picture does not`);
+  const [b] = play(true);
+  assert.ok(Math.abs(b.sig.upR[330] - a.sig.upR[330]) < 0.12, `and the same gesture from far away reads the same height (${b.sig.upR[330].toFixed(2)} against ${a.sig.upR[330].toFixed(2)})`);
 });

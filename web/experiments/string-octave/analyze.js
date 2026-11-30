@@ -42,6 +42,7 @@ export const AN = {
   levelS: 0.15,                            // smoothing of level / top (s)
   footStroke: { vOn: 1.1, vOff: 0.45, turnDeg: 70, minS: 0.1 },   // ankles: a little less eager than wrists
   fistS: 0.08,                             // smoothing of the fist reading (s)
+  edge: 0.9,                               // a joint the tracker does not see, placed below this row of the picture (0 top … 1 bottom), is off the bottom
 };
 
 export const SIGNALS = ['move', 'hands', 'weight', 'time', 'flow', 'space', 'energy', 'height', 'spread', 'lateral',
@@ -76,6 +77,12 @@ export class Analyzer {
     let { nearS, floor, level, top, quietSince, still, prevT } = st;
     const dt = prevT === null ? 1 / 30 : Math.max(1e-3, Math.min(0.2, t - prevT)); prevT = t; st.prevT = t;
     const img = obj(image), wld = wobj(world);
+    // A performer close to the camera: her hips are below the picture. The tracker still places them (within about
+    // a tenth of a torso length, measured on footage cut off above the hips) but marks them unseen, and the readers
+    // below would then find no body at all. With both shoulders in view, hips off the bottom are taken as seen.
+    let cropped = false;
+    if (img && img[11].visibility >= 0.5 && img[12].visibility >= 0.5)
+      for (const j of [23, 24]) if (img[j].visibility < 0.5 && img[j].y > AN.edge) { img[j] = { ...img[j], visibility: 0.5 }; cropped = true; }
     const f = img ? F.update(img, t, W, H) : null;
     const s = img ? S.update(img, t, W, H) : null;
     const d = img ? D.update(img, wld, t, W, H) : null;
@@ -104,7 +111,9 @@ export class Analyzer {
     // not depend on how far she is from the camera or on her feet being in the frame
     let wLow = -1e9, wHigh = 1e9;
     if (wld) for (let j = 0; j < 33; j++) { if (img[j].visibility < 0.3) continue; wLow = Math.max(wLow, wld[j].y); wHigh = Math.min(wHigh, wld[j].y); }
-    if (wLow > -1e9) { level += kL * (clip(wLow / AN.hipM, 0, 1.2) - level); top += kL * (clip((wLow - wHigh) / AN.headM, 0, 1.5) - top); }
+    // (legs out of the picture: how high the hips are cannot be known, and she is taken as standing)
+    const legless = cropped && [25, 26, 27, 28, 29, 30, 31, 32].every(j => img[j].visibility < 0.3);
+    if (wLow > -1e9) { level += kL * ((legless ? 1 : clip(wLow / AN.hipM, 0, 1.2)) - level); top += kL * (clip((wLow - wHigh) / AN.headM, 0, 1.5) - top); }
     put('level', level); put('top', top);
     // the axis on screen: hips → head against vertical. axis: signed degrees (+ = towards the camera's
     // right), fold: how much shorter than upright the hips → shoulders line looks (a fold towards or away
@@ -127,7 +136,8 @@ export class Analyzer {
     // each hand on its own: height against the hips and the head, vertical speed, how straight the arm is, open or closed
     [['L', J.L_WR, J.L_EL, J.L_SH], ['R', J.R_WR, J.R_EL, J.R_SH]].forEach(([sd, wj, ej, sj], hk) => {
       const w = f.pos(wj), ok = w && f.conf(wj) >= 0.5;
-      put('up' + sd, ok && hip !== null ? clip((hip - w[1]) / L / 1.9, -0.4, 1.3) : NaN);
+      const below = img[wj].visibility < 0.5 && img[wj].y > AN.edge;        // dropped out of the bottom of the picture: at rest (a hand that is only hidden keeps its place)
+      put('up' + sd, below ? -0.4 : ok && hip !== null ? clip((hip - w[1]) / L / 1.9, -0.4, 1.3) : NaN);
       sig['vy' + sd][i] = ok ? -f.vel(wj)[1] / L : 0;
       const d3 = (a, b) => Math.hypot(wld[a].x - wld[b].x, wld[a].y - wld[b].y, wld[a].z - wld[b].z);
       put('ext' + sd, wld && ok ? clip(d3(sj, wj) / Math.max(1e-6, d3(sj, ej) + d3(ej, wj))) : NaN);

@@ -38,6 +38,11 @@ the body controls expression rather than chords.
 | **Hand far from the body** | Brighter; close to the body, or a body low to the floor, darker. |
 | **Two hands** (Duet) | A leap lands on a consonance with the other line; a dissonance that is held resolves by step. |
 
+The Song versions work from close up too (a laptop camera, the picture ending
+above the hips): the tracker's own placing of hips it cannot see is used, a
+hand that drops out of the bottom of the picture rests its line, and nobody is
+"offstage" for being near. The four-voice versions still want the whole body.
+
 In **Song** there is one line and the higher open hand leads it. The hands are
 read in the page by a second model (MediaPipe Gesture Recognizer on a crop
 around each wrist, one hand every third frame). A hand it cannot read counts as
@@ -84,4 +89,5 @@ lists the source commit and files.
 - Not tried with a live camera or on a phone. The heavy model is a 30 MB download on first use.
 - The fist that lifts the bow has not been seen working on real footage: nobody makes a fist in the videos this was tuned on. Synthetic tests cover it.
 - The sung lines were tuned on a physically modelled solo violin and cello over MIDI; in the page they are section recordings bent to pitch, which is rougher.
-- The whole body should be in the picture; the mapping was tuned on wide shots of one dancer.
+- For the four-voice versions the whole body should be in the picture; the mapping was tuned on wide shots of one dancer. In them a body closer than a fifth of the picture's height counts as offstage.
+- Close-up use of the Song versions was checked on dance footage re-framed to end above the hips, not yet by a person at a laptop.
