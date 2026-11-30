@@ -1,5 +1,5 @@
 import { Watches } from '../web/live/watches.js';
-import { mockDevice } from './watches.test.js';
+import { mockDevice, packet } from './watches.test.js';
 
 const assert = (ok, message) => { if (!ok) throw Error(message); };
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -10,7 +10,8 @@ function fixture(allowed, options = {}) {
   let id = 0, prompts = 0, clock = 0;
   const timers = new Map();
   const bluetooth = { getDevices: async () => allowed, requestDevice: async () => { prompts++; throw Error('Unexpected chooser'); } };
-  const watches = new Watches({ secure: true, bluetooth, now: () => clock,
+  const store = new Map(allowed.map(device => ['sensorKit.device.' + device.id, 'watches']));
+  const watches = new Watches({ secure: true, bluetooth, store, now: () => clock,
     schedule: (fn, ms) => { timers.set(++id, { fn, ms }); return id; }, cancel: id => timers.delete(id), ...options });
   return { watches, timers, bluetooth, get prompts() { return prompts; },
     async next() {
@@ -21,6 +22,54 @@ function fixture(allowed, options = {}) {
 
 export async function autoConnectTests() {
   const passed = [];
+  {
+    const watch = four()[0], stick = mockDevice('stick', '00', 0), allowed = [watch, stick];
+    const store = new Map(), f = fixture(allowed, { store }), w = f.watches;
+    await w.setAutoConnect(true);
+    assert(w.kit === 'watches' && !w.activeCount && w.autoMessage.includes('confirm'), 'unknown authorized IDs require the chooser');
+    f.bluetooth.requestDevice = async () => watch;
+    await w.connect();
+    const lateNotification = w.devices.get(watch.id).notification;
+    watch.gatt.disconnect();
+    const queued = [...f.timers.values()][0].fn;
+    await w.setKit('m5sticks3');
+    queued(); await settle();
+    assert(!f.timers.size && watch.attempts === 1 && !w.activeCount, 'switch cancels queued retries including late callbacks');
+    await w.connect().then(() => { throw Error('accepted another kit'); }, () => {});
+    assert(w.error.includes('Watches kit') && watch.attempts === 1, 'identical name from the other kit is rejected before GATT');
+    f.bluetooth.requestDevice = async () => stick;
+    await w.connect();
+    const samples = []; w.onSample = sample => samples.push(sample);
+    lateNotification({ target: { value: packet() } });
+    stick.emit();
+    assert(samples.length === 1 && !w.devices.get(stick.id).error, 'retired handler cannot deliver into the active kit');
+    await w.setKit('watches');
+    assert(watch.gatt.connected && !stick.gatt.connected && w.devices.size === 1, 'switch back restores only the enrolled watch');
+    w.dispose();
+    const reload = fixture(allowed, { store }).watches;
+    await reload.setAutoConnect(true);
+    assert(watch.gatt.connected && !stick.gatt.connected, 'new receiver restores remembered kit and browser IDs');
+    reload.dispose(); passed.push('one-time chooser enrollment, identical names, cross-kit rejection, retired notification and pending retry');
+  }
+  {
+    const d = four()[0], selection = deferred(), f = fixture([], { store: new Map() }), w = f.watches;
+    f.bluetooth.requestDevice = () => selection.promise;
+    const choosing = w.connect().catch(e => e.name);
+    w.setKit('m5sticks3'); w.setKit('watches');
+    selection.resolve(d);
+    assert(await choosing === 'AbortError' && !d.attempts && !w.error && !w.pending && !w.enrolledKit(d.id), 'late chooser cannot enroll after switching away and back');
+    w.dispose();
+
+    const connection = deferred(), connect = d.gatt.connect;
+    d.gatt.connect = async () => { await connection.promise; return connect(); };
+    const race = fixture([d]).watches, first = race.setAutoConnect(true);
+    await settle();
+    await race.setKit('m5sticks3');
+    const back = race.setKit('watches');
+    connection.resolve(); await Promise.all([first, back]);
+    assert(d.gatt.connected && d.discoveries === 1 && d.attempts === 2, 'late GATT cleanup cannot disconnect a newly restored kit');
+    race.dispose(); passed.push('switching during chooser and GATT connect, including a rapid switch back');
+  }
   {
     const devices = four(), unrelated = mockDevice('keyboard', '00', 0), otherPair = mockDevice('other', '99', 0);
     unrelated.name = 'Magic Keyboard';

@@ -2,6 +2,7 @@
 
 The browser translation is now available locally:
 
+- [Pair watches or M5StickS3 units in Live](#pair-watches-or-m5sticks3-units-in-live)
 - [Play Spectral Bass in Live](#play-spectral-bass-in-live)
 - [Play the instrument in JavaScript](#play-anthonys-instrument-in-the-browser)
 - [Save a smaller performance recording](#save-a-smaller-performance-recording)
@@ -19,6 +20,23 @@ Start here for the current native Python instrument:
 - [Play one note in Ableton](#play-one-root-note-in-ableton)
 - [Safari website MIDI through your Mac's IAC ports](#safari-on-macos-iac-midi)
 - [Run on macOS](#native-instrument-on-macos)
+
+## Pair watches or M5StickS3 units in Live
+
+1. Run `python live.py` and open **Motion sensors → Sensor kit** in Chrome.
+   Choose **Watches** (the default) or **M5StickS3**. For first pairing,
+   power only that kit. Both kits broadcast the same four names.
+2. Click **Connect watch** or **Connect M5StickS3**. Pick the Bluetooth name
+   ending in the pair and side printed on the device. By default, `00-L/R`
+   are the left and right arms, and `01-L/R` are the legs. Repeat for each
+   device you want to use. Confirm previously authorized devices this way once.
+3. Watch each limb reach **streaming**. Under **Live sensor graphs**, select
+   **Gyroscope XYZ** and rotate a StickS3 to see angular velocity in °/s.
+   For T-Watches, choose **Acceleration XYZ** to see motion. Their gyro reads zero.
+4. Press **Start**, then **Record** for a take. After the ZIP is ready you can
+   switch kits. Live releases the old connections, clears the plots, and
+   reconnects the selected kit when automatic connection is enabled. Use the
+   same Chrome profile and page address next time to restore your selection.
 
 ## Play Spectral Bass in Live
 

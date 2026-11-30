@@ -45,7 +45,7 @@ export class WatchPlots {
       const status = document.createElement('span'); status.className = 'watch-plot-status';
       heading.append(title, status);
       const canvas = document.createElement('canvas');
-      canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', `${limb}: waiting for watch samples`);
+      canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', `${limb}: waiting for sensor samples`);
       const values = document.createElement('output'); values.className = 'watch-plot-values'; values.textContent = 'No samples yet';
       card.append(heading, canvas, values); root.querySelector('.watch-plot-grid').append(card);
       return { card, status, canvas, values, limb, id };
@@ -71,18 +71,23 @@ export class WatchPlots {
       item.style.color = this.signal === 'magnitude' ? '#f2c078' : COLORS[index]; legend.append(item);
     });
     this.root.querySelector('#watchPlotHint').textContent = this.signal === 'gyro'
-      ? 'T-Watch firmware reports zero gyro values; use acceleration to see motion.'
+      ? (this.kit === 'm5sticks3' ? 'Rotate the M5StickS3 to see angular velocity in degrees per second.'
+        : 'T-Watch firmware reports zero gyro values. Use acceleration to see motion.')
       : 'Live samples · acceleration includes gravity (about 1 g at rest) · gaps stay empty.';
   }
   append(sample, receipt) { this.histories[sample.device_id]?.append(sample, receipt); }
   sync(watches) {
     this.watches = watches;
+    if (this.kit !== watches?.kit) { this.kit = watches?.kit; this.legend(); }
     const devices = watches ? [...watches.devices.values()] : [];
     for (const item of this.cards) {
       const device = devices.find(d => d.device_id === item.id);
       const identity = device?.device.id ?? null;
       if (identity !== this.identities[item.id]) {
         this.histories[item.id].clear(); this.identities[item.id] = identity;
+        item.canvas.getContext('2d').clearRect(0, 0, item.canvas.width, item.canvas.height);
+        item.values.textContent = 'No samples yet';
+        item.canvas.setAttribute('aria-label', `${item.limb}: waiting for sensor samples`);
       }
       item.card.hidden = !device?.connected || device.connecting || (item.id >= 2 && watches.assignments.legsPairID === null);
       const state = device ? watches.status(device) : 'not connected';
@@ -152,7 +157,7 @@ export class WatchPlots {
       }
       if (!samples.length) {
         ctx.fillStyle = '#a89f95'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('Waiting for watch samples', (left + right) / 2, (top + bottom) / 2);
+        ctx.fillText('Waiting for sensor samples', (left + right) / 2, (top + bottom) / 2);
       }
     }
   }

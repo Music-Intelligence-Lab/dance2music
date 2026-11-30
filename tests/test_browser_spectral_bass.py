@@ -32,6 +32,8 @@ def check(page: Page, origin: str, output: Path | None) -> None:
     page.route("**/*.task", lambda r: r.fulfill(body="fixture-model"))
     page.goto(origin + "/web/live/")
     open_live_sections(page)
+    for _ in range(4):
+        page.locator("#watchConnect").click()
     mode, version = page.locator("#mode"), page.locator("#spectralVersion")
     assert mode.input_value() == "six"
     assert page.locator("#handMode").input_value() == "off"

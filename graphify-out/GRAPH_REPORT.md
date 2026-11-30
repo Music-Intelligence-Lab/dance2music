@@ -1,18 +1,18 @@
 # Graph Report - dance2music  (2026-11-30)
 
 ## Corpus Check
-- 280 files · ~328,241 words
+- 280 files · ~330,313 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 112 file(s) not represented in the graph (top: .flac 82, .woff2 20, (none) 5)
 - WARNING: 112 of 406 files seen (28%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 3619 nodes · 7082 edges · 268 communities (158 shown, 110 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 448 edges (avg confidence: 0.71)
+- 3643 nodes · 7186 edges · 265 communities (154 shown, 111 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 455 edges (avg confidence: 0.72)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f82a74b4`
+- Built from commit: `0717a514`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,7 +26,7 @@
 - Live Instrument Controls
 - KaTeX Macro Expansion
 - Live Motion Features
-- Camera Display Controls
+- toggleRecord
 - _
 - Specification Workflow Skills
 - Offline Motion Processing
@@ -42,7 +42,7 @@
 - Hip Bounce Tracking
 - Hand Gesture Features
 - KaTeX Node Rendering
-- KaTeX Attribute Rendering
+- SceneController
 - Feature Branch Creation
 - KaTeX Element Attributes
 - KaTeX Text Elements
@@ -63,7 +63,7 @@
 - Claude project instructions
 - SKILL.md
 - Core Principles
-- Core Principles
+- Frame
 - Recorder
 - benchmark_recording_compression.py
 - Implementation Plan: [FEATURE]
@@ -74,7 +74,7 @@
 - string_octave.test.mjs
 - SKILL.md
 - graphify reference: query, path, explain
-- SKILL.md
+- MagentaRuntime
 - [CHECKLIST TYPE] Checklist: [FEATURE NAME]
 - graphify reference: add a URL and watch a folder
 - graphify reference: commit hook and native CLAUDE.md integration
@@ -113,7 +113,7 @@
 - pose.js
 - probe.cpp
 - harmony.py
-- BodySpin
+- piano-layout.js
 - Requirements Quality Checklist
 - Constitution Template
 - judge.js
@@ -139,12 +139,12 @@
 - valid_point
 - Window
 - Mn
-- setup_instrument_models.py
+- observations.js
 - Decisions made during ideas 0–2 implementation
 - __init__.py
 - __init__.py
 - Window
-- live_ui_helpers.py
+- worker.js
 - .setAttribute
 - Mn
 - analyze.js
@@ -163,15 +163,15 @@
 - valid_point
 - setup-plan.ps1
 - Decisions made during ideas 0–2 implementation
-- test_browser_recording.py
+- Json
 - __init__.py
-- __init__.py
+- open_browser
 - validate_zones_pose.py
 - recording-libraries.md
 - resolve-template.ps1
 - Hands
 - Window
-- midi-local.test.mjs
+- create_server
 - setup-plan.ps1
 - Keep Anthony's branches separate — 2026-10-13
 - Desktop MIDI routing — 2026-10-13
@@ -179,17 +179,16 @@
 - SKILL.md
 - SKILL.md
 - SKILL.md
-- .draw
+- recorder.js
 - create-new-feature.sh
-- PianoPlayer
+- W
 - Core Principles
 - view.js
 - Hands
-- action
-- MidiOutput
+- release_link.py
+- TouchEffects
 - Offline Google Magenta scene
 - SKILL.md
-- Strokes
 - Implementation Plan: [FEATURE]
 - Approved complete hand-pair chord catalogue
 - midi_bridge_server.py
@@ -197,22 +196,19 @@
 - SKILL.md
 - SKILL.md
 - create-new-feature.ps1
-- Dictionary
 - view.js
-- String Octave
 - SKILL.md
 - Ideas
 - ut
 - BodyCapture
-- test_browser_watch_autoconnect.py
+- QuietHandler
 - test_browser_watch_plots.py
 - AssetTests
 - SKILL.md
 - test_browser_magenta.py
 - Spectral Bass
-- test_browser_magenta_lifecycle.py
 - Automatic 3D objects
-- Json
+- pin_browser_assets.py
 - Keep Anthony's branches separate — 2026-10-13
 - vc
 - vision-fixture.js
@@ -231,7 +227,6 @@
 - Ableton MIDI output
 - Z
 - ReleaseTests
-- K
 - Q
 - m
 - THIRD_PARTY.md
@@ -245,33 +240,33 @@
 2. `Controller` - 79 edges
 3. `_` - 58 edges
 4. `Frame` - 58 edges
-5. `Project Status` - 54 edges
+5. `Project Status` - 56 edges
 6. `$()` - 51 edges
 7. `FakePort` - 42 edges
 8. `SceneController` - 37 edges
-9. `Chord` - 36 edges
-10. `Engine` - 35 edges
+9. `Watches` - 36 edges
+10. `Chord` - 36 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `_twofive()` --indirect_call--> `W`  [INFERRED]
+  synths.py → web/vendor/katex/katex.min.js
 - `_twofive()` --indirect_call--> `p`  [INFERRED]
   synths.py → web/vendor/katex/katex.min.js
 - `_twofive()` --indirect_call--> `S()`  [INFERRED]
   synths.py → web/vendor/katex/katex.min.js
-- `signals()` --indirect_call--> `object()`  [INFERRED]
-  dance_pose.py → tests/scene-percussion.test.js
-- `chords6()` --indirect_call--> `object()`  [INFERRED]
-  harmony.py → tests/scene-percussion.test.js
-- `chords()` --indirect_call--> `object()`  [INFERRED]
-  harmony.py → tests/scene-percussion.test.js
+- `MidiBridge` --uses--> `MidiPort`  [INFERRED]
+  web/midi_bridge.py → instrument/midi.py
+- `Session` --uses--> `MidiPort`  [INFERRED]
+  web/midi_bridge.py → instrument/midi.py
 
 ## Import Cycles
 - None detected.
 
 ## Hyperedges (group relationships)
-- **Shared mathematical explanations** — web_about_standalone_methods, web_index_comparison_page, web_live_index_live_instrument, web_methods_methods [INFERRED 0.95]
 - **Movement to sound contracts** — readme_mediapipe_pose, web_methods_motion_cleaning, web_methods_savitzky_golay_derivatives, web_methods_laban_efforts, web_methods_synthesis_primitives [EXTRACTED 1.00]
+- **Shared mathematical explanations** — web_about_standalone_methods, web_index_comparison_page, web_live_index_live_instrument, web_methods_methods [INFERRED 0.95]
 
-## Communities (268 total, 110 thin omitted)
+## Communities (265 total, 111 thin omitted)
 
 ### Community 0 - "Dance Music Methods"
 Cohesion: 0.09
@@ -279,47 +274,47 @@ Nodes (30): MediaPipe Pose, Standalone Methods Page, Dance Motion Sound Comparis
 
 ### Community 1 - "Offline Audio Synthesis"
 Cohesion: 0.06
-Nodes (50): _backend(), MidiChords, MidiNotes, MidiPort, output_ports(), Ball, call_cli(), FakeNative (+42 more)
+Nodes (49): _backend(), MidiChords, MidiNotes, MidiPort, output_ports(), call_cli(), FakeNative, FakePort (+41 more)
 
 ### Community 2 - "Pose Sonification Pipeline"
 Cohesion: 0.11
 Nodes (28): BodySpin, SpinConfig, SpinResult, _wrap(), pose(), reference_sequences(), test_a_180_degree_label_flip_is_rejected(), test_a_partial_turn_then_reverse_does_not_combine_into_a_false_half_turn() (+20 more)
 
 ### Community 3 - "Vn"
-Cohesion: 0.08
-Nodes (6): Cr, Hn, Mn, Nr, Vn, zn
+Cohesion: 0.06
+Nodes (10): assert(), runWorkletTests(), polyDeriv(), Window, Cr, Hn, Mn, Nr (+2 more)
 
 ### Community 4 - "Live Audio Harmony"
-Cohesion: 0.12
-Nodes (4): cents(), Engine, gauss(), silentWav()
+Cohesion: 0.08
+Nodes (4): AudioNode, Parameter, Engine, gauss()
 
 ### Community 6 - "Live Instrument Controls"
 Cohesion: 0.04
-Nodes (49): availability(), availableScene(), downloadLink(), localDesktop(), mobileDevice(), cameraConstraints(), instrumentChord(), InstrumentFrames (+41 more)
+Nodes (51): availability(), availableScene(), downloadLink(), localDesktop(), mobileDevice(), cameraConstraints(), instrumentChord(), InstrumentFrames (+43 more)
 
 ### Community 7 - "KaTeX Macro Expansion"
-Cohesion: 0.09
-Nodes (15): assert(), runWorkletTests(), clip(), EDGES, Features, lp(), OneEuro, PART_J (+7 more)
+Cohesion: 0.15
+Nodes (12): clip(), EDGES, Features, lp(), OneEuro, PART_J, PARTS, periodicity() (+4 more)
 
 ### Community 8 - "Live Motion Features"
 Cohesion: 0.10
 Nodes (20): DanceContext, _fill_gaps(), limbs_music(), main(), music(), out_dir(), overlay(), signals() (+12 more)
 
-### Community 9 - "Camera Display Controls"
-Cohesion: 0.14
-Nodes (30): $(), applySens(), cancelRecordingStart(), changeSource(), disableSceneMask(), downloadLink(), exists(), finishRecording() (+22 more)
+### Community 9 - "toggleRecord"
+Cohesion: 0.11
+Nodes (17): cancelRecordingStart(), downloadLink(), finishRecording(), lockRecordingOptions(), microphoneStatus(), packagingProgress(), recordingStatus(), recTick() (+9 more)
 
 ### Community 10 - "_"
-Cohesion: 0.07
-Nodes (20): _, ct(), $e(), handler(), Hr(), w(), htmlBuilder(), It() (+12 more)
+Cohesion: 0.08
+Nodes (18): _, ct(), $e(), handler(), Hr(), w(), It(), je() (+10 more)
 
 ### Community 12 - "Offline Motion Processing"
 Cohesion: 0.10
-Nodes (18): hand_span_gain(), MidiNotes, MidiSpan, span_pose(), test_ball_gain_updates_new_and_held_note_velocity(), test_ball_geometry_drives_velocity_independent_of_camera_scale_and_split(), test_browser_reference_is_native_generated(), test_invalid_channel() (+10 more)
+Nodes (17): hand_span_gain(), MidiNotes, MidiSpan, span_pose(), test_ball_gain_updates_new_and_held_note_velocity(), test_browser_reference_is_native_generated(), test_invalid_channel(), test_invalid_pitches_release() (+9 more)
 
 ### Community 13 - "Specification Script Utilities"
-Cohesion: 0.13
-Nodes (3): Playback, Synth, AudioTests
+Cohesion: 0.08
+Nodes (8): Playback, Synth, AudioTests, frame(), references(), test_ball_geometry_drives_velocity_independent_of_camera_scale_and_split(), Hand, valid_point()
 
 ### Community 14 - "sources"
 Cohesion: 0.02
@@ -350,60 +345,60 @@ Cohesion: 0.13
 Nodes (15): 0. First task: persistent fist root lock, 1. A 3D ball between the hands, with two-ball modes, 2. Musician-oriented harmony: roots and qualities, 3. Chords as three-move magic spells, 4. A beginner game that teaches the magic chords, 5. Nearby closed fists split the central ball, 6. Ableton synth input through a virtual MIDI cable, Anthony's Vision for dance2music (+7 more)
 
 ### Community 21 - "string-octave/app.js"
-Cohesion: 0.07
-Nodes (56): analyze(), Analyzer, A, buildMap(), buildMix(), buildParams(), currentTime(), draw() (+48 more)
+Cohesion: 0.08
+Nodes (55): analyze(), A, buildMap(), buildMix(), buildParams(), currentTime(), draw(), drawSeq() (+47 more)
 
 ### Community 23 - "Hand Gesture Features"
-Cohesion: 0.10
-Nodes (8): demonstration(), read_replay(), camera_frames(), Exports, main(), run(), scripted_frames(), CliTests
+Cohesion: 0.13
+Nodes (6): demonstration(), camera_frames(), Exports, main(), run(), scripted_frames()
 
 ### Community 24 - "KaTeX Node Rendering"
 Cohesion: 0.22
 Nodes (6): clip(), mtof(), PAN, SD, Sound, VOWEL
 
-### Community 25 - "KaTeX Attribute Rendering"
-Cohesion: 0.16
-Nodes (3): empty(), SceneController, isPercussion()
+### Community 25 - "SceneController"
+Cohesion: 0.05
+Nodes (18): fixture(), ready(), state, fixture(), ready(), state, changeSource(), midiStatus() (+10 more)
 
 ### Community 26 - "Feature Branch Creation"
 Cohesion: 0.09
 Nodes (6): AppKit, AppDelegate, Dance2MusicApp, Launcher, LauncherView, SwiftUI
 
 ### Community 27 - "KaTeX Element Attributes"
-Cohesion: 0.10
-Nodes (27): buildKnobs(), chunks, comp, controls(), cv, dict, hands, knobs() (+19 more)
+Cohesion: 0.09
+Nodes (29): buildKnobs(), chunks, comp, controls(), cv, dict, hands, knobs() (+21 more)
 
 ### Community 29 - "KaTeX Markup Elements"
 Cohesion: 0.10
 Nodes (26): choir, chunks, comp, cv, dict, layout(), loadPose(), loop() (+18 more)
 
 ### Community 31 - "Local Live Server"
-Cohesion: 0.23
-Nodes (6): prepare(), offline(), prepare(), digest(), prepare(), SceneAssetsTest
+Cohesion: 0.17
+Nodes (11): prepare(), test_cli_failure_is_nonzero_and_import_has_no_device_effects(), test_cli_rejects_invalid_listener_options(), main(), offline(), parse_args(), serve_desktop(), prepare() (+3 more)
 
 ### Community 32 - "KaTeX Range Utility"
-Cohesion: 0.15
-Nodes (19): assert(), fixture(), runLifecycleTests(), runMotionOcclusionTests(), runPersonMaskTests(), runRendererTests(), runSceneRecordingTests(), runTouchAudioTests() (+11 more)
+Cohesion: 0.24
+Nodes (15): assert(), fixture(), runLifecycleTests(), runMotionOcclusionTests(), runPersonMaskTests(), runRendererTests(), runSceneRecordingTests(), runTouchAudioTests() (+7 more)
 
 ### Community 33 - "instrument-harmony.js"
-Cohesion: 0.06
-Nodes (23): AudioNode, Parameter, controllerTimes, native, associateHands(), CONFIG, distance(), Dwell (+15 more)
+Cohesion: 0.09
+Nodes (21): controllerTimes, native, associateHands(), CONFIG, distance(), Dwell, FistGate, GESTURES (+13 more)
 
 ### Community 36 - "Feature Prerequisite Checks"
 Cohesion: 0.18
 Nodes (20): BASE, frameOf(), hold(), NEUTRAL, loop(), SB, centroid(), clip() (+12 more)
 
 ### Community 37 - "Specification Template Resolution"
-Cohesion: 0.16
-Nodes (18): At(), dn(), gn(), Jt(), kn(), kt(), nn(), Nt() (+10 more)
+Cohesion: 0.12
+Nodes (20): At(), dn(), gn(), Jt(), kn(), kt(), nn(), Nt() (+12 more)
 
 ### Community 38 - "Implementation Plan Setup"
-Cohesion: 0.16
-Nodes (4): IntervalSelector, Dwell, FistGate, Output
+Cohesion: 0.13
+Nodes (6): IntervalSelector, Dwell, FistGate, Ball, Config, Output
 
 ### Community 40 - "Execution Steps"
-Cohesion: 0.10
-Nodes (16): LOCK, prepareAssets(), ROOT, sha256(), dispose(), infer(), initialize(), inputTensor() (+8 more)
+Cohesion: 0.16
+Nodes (5): COLORS, plotValues(), WatchHistory, WatchPlots, LIMBS
 
 ### Community 41 - "Feature Specification: [FEATURE NAME]"
 Cohesion: 0.15
@@ -418,20 +413,20 @@ Cohesion: 0.23
 Nodes (20): api(), bridge_with(), Port, post(), test_composed_server_preserves_runtime_assets_and_packaged_host_guard(), test_hotplug_does_not_expose_unnamed_or_duplicate_port_choices(), test_http_driver_failure_is_actionable(), test_http_port_listing_selection_batch_cleanup_and_static_page() (+12 more)
 
 ### Community 46 - "Core Principles"
-Cohesion: 0.12
-Nodes (36): assert(), audioWait(), footFrame(), keyboard(), runPianoAnkleBounces(), runPianoAudio(), runPianoBounceReplay(), runPianoContact() (+28 more)
+Cohesion: 0.17
+Nodes (25): assert(), audioWait(), footFrame(), keyboard(), runPianoAnkleBounces(), runPianoAudio(), runPianoBounceReplay(), runPianoContact() (+17 more)
 
-### Community 47 - "Core Principles"
-Cohesion: 0.14
-Nodes (7): frame(), references(), Frame, Hand, valid_point(), Renderer, VisualTests
+### Community 47 - "Frame"
+Cohesion: 0.11
+Nodes (10): hand_directions(), hand_origins(), interval_name(), Frame, _label(), Particle, pixel(), Renderer (+2 more)
 
 ### Community 48 - "Recorder"
-Cohesion: 0.12
-Nodes (7): acquireMicrophoneAudioSession(), prepareAudioPlayback(), ATYPES, pick(), Recorder, TYPES, WatchCapture
+Cohesion: 0.13
+Nodes (3): Observations, Recorder, WatchCapture
 
 ### Community 49 - "benchmark_recording_compression.py"
-Cohesion: 0.08
-Nodes (11): accent_f1(), Analysis, analyze(), benchmark(), compare(), encode(), Profile, profile_arg() (+3 more)
+Cohesion: 0.18
+Nodes (9): accent_f1(), Analysis, analyze(), benchmark(), compare(), encode(), Profile, profile_arg() (+1 more)
 
 ### Community 50 - "Implementation Plan: [FEATURE]"
 Cohesion: 0.07
@@ -451,11 +446,11 @@ Nodes (13): identity(), serving(), test_host_validation_and_page_escaping(), tes
 
 ### Community 54 - "Ideas"
 Cohesion: 0.07
-Nodes (28): 0 — Lock a chord root, 1 — Control and split the ball, 2 — Choose roots and chord qualities, Collect energy from split balls, Complete relative root map, Desktop browser MIDI to Ableton, Feature Tutorials, First try: C → G → D (+20 more)
+Nodes (29): 0 — Lock a chord root, 1 — Control and split the ball, 2 — Choose roots and chord qualities, Collect energy from split balls, Complete relative root map, Desktop browser MIDI to Ableton, Feature Tutorials, First try: C → G → D (+21 more)
 
 ### Community 55 - "string_octave.test.mjs"
 Cohesion: 0.09
-Nodes (20): DORIAN, DUET, MAP, mod(), SONG, DEFAULTS, PARTS, bendBytes() (+12 more)
+Nodes (19): DORIAN, DUET, MAP, mod(), SONG, DEFAULTS, bendBytes(), c7() (+11 more)
 
 ### Community 56 - "SKILL.md"
 Cohesion: 0.12
@@ -465,33 +460,41 @@ Nodes (5): WebHandler, Sender, messages_from(), MidiBridge, Session
 Cohesion: 0.18
 Nodes (14): TurnPitch, TurnPitchConfig, TurnPitchState, counter(), reference_cases(), test_every_voice_moves_by_the_same_interval_without_changing_the_base_voicing(), test_invalid_counter_fields_cannot_change_pitch(), test_left_turns_walk_the_d_major_scale_through_octaves() (+6 more)
 
+### Community 58 - "MagentaRuntime"
+Cohesion: 0.15
+Nodes (4): MagentaRuntime, InstallerTests, Handler, RuntimeTests
+
 ### Community 59 - "[CHECKLIST TYPE] Checklist: [FEATURE NAME]"
-Cohesion: 0.17
-Nodes (24): assert(), dragFixture(), installDragFixture(), runDragTests(), assert(), frame(), multiFrame(), object() (+16 more)
+Cohesion: 0.14
+Nodes (28): assert(), dragFixture(), installDragFixture(), runDragTests(), assert(), frame(), multiFrame(), object() (+20 more)
 
 ### Community 60 - "graphify reference: add a URL and watch a folder"
-Cohesion: 0.10
-Nodes (5): buildPiano(), SceneRenderer, particleSprite(), TouchEffects, TOUCH_SETTINGS
+Cohesion: 0.14
+Nodes (3): buildPiano(), SceneRenderer, particleSprite()
 
 ### Community 61 - "graphify reference: commit hook and native CLAUDE.md integration"
 Cohesion: 0.15
 Nodes (19): audible(), elapsed(), event(), get(), Job, revision, samples, slot (+11 more)
 
 ### Community 62 - "graphify reference: incremental update and cluster-only"
-Cohesion: 0.11
-Nodes (17): dot(), contactParts(), BODY_JOINTS, bodyContact(), BodyInteractions, bodyTolerance(), crosses(), distanceToObject() (+9 more)
+Cohesion: 0.08
+Nodes (18): wholeBodyPose(), PersonMaskReader, BODY_JOINTS, bodyContact(), BodyInteractions, bodyTolerance(), crosses(), JOINTS (+10 more)
+
+### Community 63 - "graphify reference: GitHub clone and cross-repo merge"
+Cohesion: 0.14
+Nodes (3): Watches, d, watchIdentity()
 
 ### Community 64 - "graphify reference: transcribe video and audio"
-Cohesion: 0.21
-Nodes (13): assert(), frame(), near(), runConnectionTests(), runMagentaTests(), defaults(), listeningGains(), options (+5 more)
+Cohesion: 0.20
+Nodes (17): assert(), frame(), near(), runConnectionTests(), runMagentaTests(), defaults(), listeningGains(), options (+9 more)
 
 ### Community 65 - "gestureActions"
 Cohesion: 0.09
 Nodes (10): body_hands(), hand_crop(), observations(), pose_observations(), torso_geometry(), Tracker, body_result(), empty_hands() (+2 more)
 
 ### Community 66 - "Chord"
-Cohesion: 0.08
-Nodes (11): hand_directions(), hand_origins(), position_frame(), RootControlTests, _assignment_costs(), Chord, gesture_quality(), root_region() (+3 more)
+Cohesion: 0.09
+Nodes (8): position_frame(), RootControlTests, _assignment_costs(), Chord, gesture_quality(), root_region(), voice_lead(), HarmonyTests
 
 ### Community 67 - "CLAUDE.md"
 Cohesion: 0.10
@@ -506,12 +509,12 @@ Cohesion: 0.21
 Nodes (15): Controller, hold(), observation(), test_crossed_and_reordered_hands_transfer_to_body_identity(), test_lost_or_uncertain_fists_cannot_merge_owned_ball_without_rearming(), test_nearby_second_fist_preempts_pending_transfer(), test_owned_ball_merges_to_midpoint_then_splits_and_split_can_transfer(), test_owned_merge_requires_two_reliable_nearby_fists_and_does_not_repeat() (+7 more)
 
 ### Community 85 - "sampler.js"
-Cohesion: 0.10
-Nodes (15): DYN_OF, briHz(), carriers(), CHORALE, FADE_IN, FADE_OUT, hall(), isSong() (+7 more)
+Cohesion: 0.09
+Nodes (16): DYN_OF, PARTS, briHz(), carriers(), CHORALE, FADE_IN, FADE_OUT, hall() (+8 more)
 
 ### Community 86 - "body/features.js"
 Cohesion: 0.11
-Nodes (13): clip(), EDGES, Features, J, lp(), OneEuro, P, PART_J (+5 more)
+Nodes (14): clip(), EDGES, Features, J, lp(), OneEuro, P, PART_J (+6 more)
 
 ### Community 87 - "arrange.js"
 Cohesion: 0.15
@@ -534,8 +537,8 @@ Cohesion: 0.14
 Nodes (10): clip(), CONSONANT, EPS, Hand, lerp(), mod(), SCALES, Song (+2 more)
 
 ### Community 92 - "dictionary.js"
-Cohesion: 0.22
-Nodes (16): add(), CIRCLE_POINTS, cross(), deg(), dot(), frame(), MD, mid() (+8 more)
+Cohesion: 0.11
+Nodes (21): add(), CIRCLE_POINTS, cross(), deg(), Dictionary, dot(), frame(), MD (+13 more)
 
 ### Community 93 - "BodySpin"
 Cohesion: 0.22
@@ -557,9 +560,9 @@ Nodes (8): differs(), encoded(), main(), ms(), phrase(), reference(), render(), 
 Cohesion: 0.24
 Nodes (7): chords(), chords6(), main(), read_pose(), read_regions(), segments(), voice_lead()
 
-### Community 98 - "BodySpin"
-Cohesion: 0.32
-Nodes (4): BodySpin, degrees(), SPIN, wrap()
+### Community 98 - "piano-layout.js"
+Cohesion: 0.20
+Nodes (15): SurfaceDrag, dot(), ray(), supportPoint(), AWAY_KEYS, black, indexPianoMask(), names (+7 more)
 
 ### Community 107 - "judge.js"
 Cohesion: 0.38
@@ -570,7 +573,7 @@ Cohesion: 0.29
 Nodes (7): Feature: Anthony's local Python instrument, ideas 0–2, Required validation, Scope and decisions, Stage 2 authorization, 2026-10-13, US1 — Persistent root lock (P1, idea 0), US2 — Joseph's temporary ball and persistent split (P2, idea 1), US3 — Reachable roots and musical qualities (P3, idea 2)
 
 ### Community 121 - "GestureState"
-Cohesion: 0.23
+Cohesion: 0.19
 Nodes (11): assets(), download_asset(), main(), manifest(), prepare(), sha256(), valid(), verify() (+3 more)
 
 ### Community 122 - "ControllerTests"
@@ -591,27 +594,27 @@ Nodes (9): Browser instrument translation, 2026-10-13, Floor Piano, dance2music,
 
 ### Community 126 - "Project Status"
 Cohesion: 0.04
-Nodes (54): 2026-10-04 - Anthony's vision and Python-first development, 2026-10-04 - Commit vision and governance documents locally, 2026-10-04 - Constitution: graphify, design decisions, and project languages, 2026-10-04 - Constitution: local work and task status, 2026-10-04 - Explain code behavior and the computer-vision boundary, 2026-10-04 - Review Joseph's ball and defer initial 3D work, 2026-10-05 - Commit and push Anthony's isolated branch, 2026-10-05 - Create concise feature tutorials (+46 more)
+Nodes (56): 2026-10-04 - Anthony's vision and Python-first development, 2026-10-04 - Commit vision and governance documents locally, 2026-10-04 - Constitution: graphify, design decisions, and project languages, 2026-10-04 - Constitution: local work and task status, 2026-10-04 - Explain code behavior and the computer-vision boundary, 2026-10-04 - Review Joseph's ball and defer initial 3D work, 2026-10-05 - Commit and push Anthony's isolated branch, 2026-10-05 - Create concise feature tutorials (+48 more)
 
 ### Community 127 - "valid_point"
 Cohesion: 0.12
 Nodes (5): get_feature_paths(), get_repo_root(), _persist_feature_json(), resolve_specify_init_dir(), common.sh script
 
 ### Community 128 - "Window"
-Cohesion: 0.25
-Nodes (15): assert(), autoConnectTests(), deferred(), fixture(), four(), settle(), assert(), equal() (+7 more)
+Cohesion: 0.18
+Nodes (19): assert(), autoConnectTests(), deferred(), fixture(), four(), settle(), assert(), equal() (+11 more)
 
 ### Community 129 - "Mn"
 Cohesion: 0.07
 Nodes (28): 2026-10-11 performer corrections, Actual Safari/IAC/Ableton performer verification, 2026-10-15, Authorized browser translation and iPhone server, 2026-10-13, Automated checks, Automated contracts, Ball-size MIDI velocity, 2026-10-15, Complete 25-pair jazz catalogue, 2026-10-11, Continuous held-note velocity correction, 2026-10-15 (+20 more)
 
-### Community 130 - "setup_instrument_models.py"
-Cohesion: 0.21
-Nodes (11): loop(), categories(), copyJSON(), finite(), handDisplayState(), Observations, points(), snapshotHandInference() (+3 more)
+### Community 130 - "observations.js"
+Cohesion: 0.44
+Nodes (8): categories(), copyJSON(), finite(), points(), snapshotHandInference(), snapshotPose(), spectralColumns, xyz()
 
 ### Community 131 - "Decisions made during ideas 0–2 implementation"
-Cohesion: 0.25
-Nodes (3): GestureState, FistTests, raw_hand()
+Cohesion: 0.15
+Nodes (5): read_replay(), GestureState, CliTests, FistTests, raw_hand()
 
 ### Community 132 - "__init__.py"
 Cohesion: 0.11
@@ -625,60 +628,60 @@ Nodes (15): add(), CIRCLE_POINTS, cross(), deg(), frame(), MD, mid(), MOVERS (+7
 Cohesion: 0.12
 Nodes (16): 1. Initialize Convergence Context, 2. Load Artifacts (Progressive Disclosure), 3. Build the Intent Inventory, 4. Assess the Codebase and Classify Findings, 5. Assign Severity, 6. Present the In-Session Findings Summary, 7. Append Convergence Tasks (or report converged), 8. Provide Next Actions (Handoff) (+8 more)
 
-### Community 135 - "live_ui_helpers.py"
-Cohesion: 0.24
-Nodes (4): controls(), main(), QuietHandler, main()
+### Community 135 - "worker.js"
+Cohesion: 0.26
+Nodes (11): LOCK, prepareAssets(), ROOT, sha256(), dispose(), infer(), initialize(), inputTensor() (+3 more)
 
 ### Community 136 - ".setAttribute"
 Cohesion: 0.12
 Nodes (15): Anthony's body-turn experiment, How it is measured, How it sounds (`sound.js`), Movement Dictionary, Tests, The choir (`harmony.js`), The five notes, Accepted experiment, 2026-10-19 (+7 more)
 
 ### Community 137 - "Mn"
-Cohesion: 0.15
-Nodes (22): rootColor(), applyMix(), configureMidi(), currentChord(), displayedHand(), draw(), drawInstrumentGuides(), drawRegions() (+14 more)
+Cohesion: 0.10
+Nodes (40): $(), rootColor(), applyMix(), applySens(), configureMidi(), currentChord(), disableSceneMask(), displayedHand() (+32 more)
 
 ### Community 138 - "analyze.js"
-Cohesion: 0.24
-Nodes (7): AN, clip(), LIMB_J, obj(), SIGNALS, wobj(), REF
+Cohesion: 0.10
+Nodes (15): AN, Analyzer, clip(), LIMB_J, obj(), SIGNALS, wobj(), STROKE (+7 more)
 
 ### Community 139 - "read_replay"
 Cohesion: 0.23
 Nodes (13): Find-SpecifyRoot(), Format-SpecKitCommand(), Get-CurrentBranch(), Get-FeaturePathsEnv(), Get-InvokeSeparator(), Get-NormalizedPriority(), Get-Python3Command(), Get-RepoRoot() (+5 more)
 
 ### Community 140 - "geometry.js"
-Cohesion: 0.17
-Nodes (25): runGeometryTests(), capturePlacement(), PROMPT_TRIOS, SurfaceDrag, alignDepth(), basis(), components(), cross() (+17 more)
+Cohesion: 0.25
+Nodes (18): runGeometryTests(), alignDepth(), basis(), components(), cross(), depthVisible(), erode(), exclusion() (+10 more)
 
 ### Community 141 - "W"
 Cohesion: 0.06
-Nodes (46): find_video(), clean(), derivatives(), diagnostic(), features(), _fill(), _hampel(), load() (+38 more)
+Nodes (45): find_video(), clean(), derivatives(), diagnostic(), features(), _fill(), _hampel(), load() (+37 more)
 
 ### Community 142 - "test_browser_live_layout.py"
-Cohesion: 0.31
-Nodes (5): open_control(), check(), in_view(), main(), QuietHandler
+Cohesion: 0.43
+Nodes (4): check(), in_view(), main(), QuietHandler
 
 ### Community 144 - "recording.test.js"
-Cohesion: 0.23
-Nodes (15): assert(), configuration(), equal(), handResult(), landmark(), microphoneTests(), poseResult(), runTests() (+7 more)
+Cohesion: 0.30
+Nodes (12): assert(), configuration(), equal(), handResult(), landmark(), microphoneTests(), poseResult(), runTests() (+4 more)
 
 ### Community 145 - "Version 1 contract"
 Cohesion: 0.17
-Nodes (12): Body pose, Browser recording bundles, Detailed hands, Four-watch setup and Zones review, Hardware acceptance (manual), How the settings were tested, Optional analysis outputs, Pose evidence mapping to Zones v0.2 (+4 more)
+Nodes (12): Body pose, Browser recording bundles, Detailed hands, Hardware acceptance (manual), How the settings were tested, Optional analysis outputs, Pose evidence mapping to Zones v0.2, Sensor kit setup and Zones review (+4 more)
 
 ### Community 146 - "Cr"
 Cohesion: 0.36
 Nodes (5): DIRECTIONS, handDirections(), handOrigins(), IntervalSelector, STEP_ROWS
 
 ### Community 147 - "open_live_sections"
-Cohesion: 0.32
-Nodes (8): open_live_sections(), drag_controls(), interactive_percussion(), live_controls(), main(), percussion_controls(), QuietHandler, real_models()
+Cohesion: 0.14
+Nodes (13): open_control(), open_live_sections(), controls(), main(), QuietHandler, drag_controls(), interactive_percussion(), live_controls() (+5 more)
 
 ### Community 148 - "Mac launcher build and release"
 Cohesion: 0.33
 Nodes (6): Build, Development-machine results — 2026-10-19, Mac launcher build and release, Notarization results — 2026-10-21, Signing and publishing, Verification and release acceptance
 
 ### Community 149 - "i"
-Cohesion: 0.26
+Cohesion: 0.22
 Nodes (11): arrange_bundle(), audit(), bundle_native(), collect_licenses(), dependencies(), macho_files(), main(), output() (+3 more)
 
 ### Community 150 - "Approved complete hand-pair chord catalogue"
@@ -686,8 +689,8 @@ Cohesion: 0.20
 Nodes (5): local, reference, root, TURN_PITCH, TurnPitch
 
 ### Community 151 - "valid_point"
-Cohesion: 0.26
-Nodes (6): PIANO_KEYS, pianoLocal(), fresh(), landing(), PIANO_TOUCH_SETTINGS, PianoInteractions
+Cohesion: 0.24
+Nodes (7): PIANO_KEYS, pianoLocal(), fresh(), landing(), PIANO_TOUCH_SETTINGS, PianoInteractions, touchDepth()
 
 ### Community 152 - "setup-plan.ps1"
 Cohesion: 0.40
@@ -697,37 +700,29 @@ Nodes (5): Authorized JavaScript translation, 2026-10-13, Browser adaptation, Co
 Cohesion: 0.11
 Nodes (19): Agent choices, provisional and open to revision, Ball-size MIDI velocity, 2026-10-15, Complete 25-cell catalogue and fuller sound, 2026-10-11, Confirmed by Anthony, Decisions made during ideas 0–2 implementation, Direct chord MIDI, 2026-10-12, First Ableton MIDI stage, 2026-10-12, Linear MIDI hand span, 2026-10-19 (+11 more)
 
-### Community 154 - "test_browser_recording.py"
-Cohesion: 0.36
-Nodes (6): check_live_controls(), check_microphone_controls(), check_watch_recovery_controls(), check_zip(), main(), QuietHandler
+### Community 154 - "Json"
+Cohesion: 0.10
+Nodes (11): check_live_controls(), check_microphone_controls(), check_watch_recovery_controls(), check_zip(), main(), QuietHandler, check(), main() (+3 more)
 
 ### Community 155 - "__init__.py"
-Cohesion: 0.18
-Nodes (10): J, BY_COUNT, ChordFollower, CHORDS, H, readFingers(), readPose(), readRegions() (+2 more)
-
-### Community 156 - "__init__.py"
-Cohesion: 0.15
-Nodes (8): test_cli_failure_is_nonzero_and_import_has_no_device_effects(), test_cli_rejects_invalid_listener_options(), create_server(), main(), open_browser(), parse_args(), serve_desktop(), BrowserLaunchTests
+Cohesion: 0.20
+Nodes (9): BY_COUNT, ChordFollower, CHORDS, H, readFingers(), readPose(), readRegions(), SIX (+1 more)
 
 ### Community 157 - "validate_zones_pose.py"
-Cohesion: 0.13
-Nodes (9): read_exact(), read_websocket(), websocket_frame(), write_exact(), main(), Handler, masked(), Partial (+1 more)
+Cohesion: 0.20
+Nodes (7): read_exact(), read_websocket(), websocket_frame(), write_exact(), main(), masked(), Partial
 
 ### Community 159 - "resolve-template.ps1"
 Cohesion: 0.26
 Nodes (10): magentaInput(), gestureActions(), applyPreset(), BASE, clip(), defaults(), DESTS, evaluate() (+2 more)
 
 ### Community 160 - "Hands"
-Cohesion: 0.19
-Nodes (8): d2(), fingerState(), GESTURES, Hand, HAND_EDGES, HS, assets, runtimeIdentity()
+Cohesion: 0.14
+Nodes (13): J, d2(), fingerState(), GESTURES, Hand, HAND_EDGES, HS, exists() (+5 more)
 
 ### Community 161 - "Window"
 Cohesion: 0.29
 Nodes (3): BASE, frameOf(), hold()
-
-### Community 162 - "midi-local.test.mjs"
-Cohesion: 0.09
-Nodes (12): fixture(), ready(), state, fixture(), ready(), state, handSpanGain(), LocalMidiAccess (+4 more)
 
 ### Community 163 - "setup-plan.ps1"
 Cohesion: 0.15
@@ -749,9 +744,9 @@ Nodes (11): Completion Report, Done When, For AI Generation, Mandatory Post-Exec
 Cohesion: 0.17
 Nodes (11): Checklist Format (REQUIRED), Completion Report, Done When, Mandatory Post-Execution Hooks, Outline, Phase Structure, Platform execution, Pre-Execution Checks (+3 more)
 
-### Community 170 - ".draw"
-Cohesion: 0.26
-Nodes (5): interval_name(), _label(), Particle, pixel(), root_color()
+### Community 170 - "recorder.js"
+Cohesion: 0.38
+Nodes (5): acquireMicrophoneAudioSession(), prepareAudioPlayback(), ATYPES, pick(), TYPES
 
 ### Community 171 - "create-new-feature.sh"
 Cohesion: 0.26
@@ -769,9 +764,9 @@ Nodes (9): dot(), CHORD_NAME, COL, J, lerpCol(), OWNER_LABEL, VCOL, View (+1 mor
 Cohesion: 0.23
 Nodes (5): HandOpenness, Hands, HO, openness(), PT
 
-### Community 176 - "action"
-Cohesion: 0.27
-Nodes (8): performanceLabel(), renderWatches(), togglePerformance(), watches, action(), icon(), initPresentation(), paths
+### Community 176 - "release_link.py"
+Cohesion: 0.60
+Nodes (3): main(), read(), release_info()
 
 ### Community 178 - "Offline Google Magenta scene"
 Cohesion: 0.22
@@ -789,9 +784,9 @@ Nodes (8): Complexity Tracking, Constitution Check, Documentation (this feature)
 Cohesion: 0.25
 Nodes (7): Approved complete hand-pair chord catalogue, Approved sound design, Implementation and verification, Musical vocabulary, Ordered gesture map, Reference material, Tone sets for the new qualities
 
-### Community 183 - "midi_bridge_server.py"
-Cohesion: 0.24
-Nodes (3): save(), Sink, midi_handler()
+### Community 184 - "BackendTests"
+Cohesion: 0.20
+Nodes (4): main(), QuietHandler, source_changes(), BackendTests
 
 ### Community 185 - "SKILL.md"
 Cohesion: 0.25
@@ -809,10 +804,6 @@ Nodes (4): ConvertTo-AsciiLower(), ConvertTo-CleanBranchName(), ConvertTo-Unicod
 Cohesion: 0.28
 Nodes (5): readout(), J, NAMES, noteName(), View
 
-### Community 190 - "String Octave"
-Cohesion: 0.29
-Nodes (6): How it works, Not checked, Song: no harmony, the body shapes how a line is played, Sound, String Octave, What the body does
-
 ### Community 191 - "SKILL.md"
 Cohesion: 0.29
 Nodes (6): Outline, Platform execution, Post-Execution Checks, Pre-Execution Checks, Scope Guard, User Input
@@ -820,10 +811,6 @@ Nodes (6): Outline, Platform execution, Post-Execution Checks, Pre-Execution Che
 ### Community 192 - "Ideas"
 Cohesion: 0.29
 Nodes (6): Done, Hands, Ideas, Percussion, Platform, The ball between the hands (Sep 30)
-
-### Community 195 - "test_browser_watch_autoconnect.py"
-Cohesion: 0.47
-Nodes (3): check_app(), main(), QuietHandler
 
 ### Community 196 - "test_browser_watch_plots.py"
 Cohesion: 0.47
@@ -841,17 +828,9 @@ Nodes (4): install_hooks(), integration(), live_run(), main()
 Cohesion: 0.33
 Nodes (5): A predictable instrument: knobs and poses, Accompaniment, Notes: hand strokes, Spectral Bass, Tests
 
-### Community 201 - "test_browser_magenta_lifecycle.py"
-Cohesion: 0.47
-Nodes (3): main(), QuietHandler, source_changes()
-
 ### Community 202 - "Automatic 3D objects"
 Cohesion: 0.40
 Nodes (5): Automatic 3D objects, Geometry and occlusion, Offline preparation, Touch effects, Validation
-
-### Community 203 - "Json"
-Cohesion: 0.10
-Nodes (6): main(), read(), release_info(), QuietHandler, run(), main()
 
 ### Community 204 - "Keep Anthony's branches separate — 2026-10-13"
 Cohesion: 0.40
@@ -906,24 +885,24 @@ Cohesion: 0.50
 Nodes (3): Ableton MIDI output, Contract and port names, Implementation and validation plan
 
 ## Knowledge Gaps
-- **52 isolated node(s):** `slot`, `text`, `revision`, `samples`, `started` (+47 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1436 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **110 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **52 isolated node(s):** `AppKit`, `SwiftUI`, `revision`, `samples`, `slot` (+47 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1443 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **111 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `_twofive()` connect `W` to `_`, `Specification Template Resolution`, `graphify reference: incremental update and cluster-only`?**
-  _High betweenness centrality (0.124) - this node is a cross-community bridge._
+- **Why does `_twofive()` connect `W` to `_`, `W`, `Specification Template Resolution`, `graphify reference: incremental update and cluster-only`?**
+  _High betweenness centrality (0.118) - this node is a cross-community bridge._
 - **Are the 17 inferred relationships involving `Controller` (e.g. with `AudioTests` and `RootControlTests`) actually correct?**
   _`Controller` has 17 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `slot`, `text`, `revision` to the rest of the system?**
+- **What connects `AppKit`, `SwiftUI`, `revision` to the rest of the system?**
   _52 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Dance Music Methods` be split into smaller, more focused modules?**
   _Cohesion score 0.08901515151515152 - nodes in this community are weakly interconnected._
 - **Why does `i()` connect `Specification Template Resolution` to `W`, `__init__.py`?**
-  _High betweenness centrality (0.078) - this node is a cross-community bridge._
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
 - **Are the 20 inferred relationships involving `Frame` (e.g. with `AudioTests` and `IntervalSelector`) actually correct?**
   _`Frame` has 20 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Offline Audio Synthesis` be split into smaller, more focused modules?**
-  _Cohesion score 0.056429463171036205 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.058276333789329685 - nodes in this community are weakly interconnected._

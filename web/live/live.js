@@ -98,7 +98,7 @@ const watchPlots = new WatchPlots($('watchPlots'));
 // header reachable whenever a watch is connected.
 $('watchPlots').open = store.get('watchPlots', true);
 $('watchPlots').addEventListener('toggle', () => store.set('watchPlots', $('watchPlots').open));
-const watches = new Watches({ onSample: (sample, receipt) => {
+const watches = new Watches({ store, onSample: (sample, receipt) => {
   recorder.watchSample(sample, receipt); watchPlots.append(sample, receipt);
 },
   locked: () => recorder.starting || recorder.recording || recorder.busy, onChange: () => renderWatches() });
@@ -111,25 +111,26 @@ try { const saved = JSON.parse(localStorage.getItem('watchPairs')); if (saved) w
 function renderWatches() {
   if (!$('watchArms').options.length) return;
   watchPlots.sync(watches);
+  $('sensorKit').value = watches.kit;
+  $('sensorKit').disabled = watches.locked();
+  const { singular, plural } = watches.labels;
   $('watchArms').value = watches.assignments.armsPairID;
   $('watchLegs').value = watches.assignments.legsPairID ?? '';
   for (const id of ['watchArms', 'watchLegs']) $(id).disabled = watches.assignmentsLocked;
   const target = watches.assignments.legsPairID ? 4 : 2;
   const connected = [...watches.devices.values()].filter(d => d.connected && !d.connecting).length;
   const allAdded = watches.devices.size >= target;
-  $('watchProgress').textContent = connected === target ? `All ${target} watches connected.` : `${connected} of ${target} watches connected.`;
+  $('pairingHint').hidden = allAdded;
+  $('watchProgress').textContent = connected === target ? `All ${target} ${plural} connected.` : `${connected} of ${target} ${plural} connected.`;
   $('watchConnect').disabled = !!watches.supportMessage || watches.pending > 0 || allAdded || watches.activeCount >= target;
-  action($('watchConnect'), watches.pending ? 'Choose a watch…' : connected === target ? 'All watches connected'
-    : allAdded ? 'All watches added' : watches.devices.size ? 'Connect next watch' : 'Connect watch', 'connect');
-  $('watchAutoStatus').textContent = watches.autoConnect && !watches.supportMessage
-    ? watches.autoNotice || (watches.restoring ? 'Reconnecting paired watches…'
-      : navigator.bluetooth?.getDevices ? 'Paired watches reconnect automatically.' : 'Reconnects while this page stays open.') : '';
+  action($('watchConnect'), watches.pending ? `Choose ${singular}…` : connected === target ? `All ${plural} connected`
+    : allAdded ? `All ${plural} added` : watches.devices.size ? `Connect next ${singular}` : `Connect ${singular}`, 'connect');
+  $('watchAutoStatus').textContent = watches.autoMessage;
   $('watchAuto').disabled = !!watches.supportMessage;
   $('watchStatus').textContent = watches.supportMessage || watches.error || watches.availabilityMessage || (watches.pending
-    ? 'Select your watch, then choose Pair.'
-    : allAdded ? 'Manage each watch below.'
-    : watches.devices.size ? 'Choose Connect next watch to add another.'
-    : 'Turn on your watch, then choose Connect watch.');
+    ? `Select your ${singular}, then choose Pair.`
+    : allAdded ? `Manage each ${singular} below.`
+    : 'Select the Bluetooth name matching your device’s pair and side.');
   $('watchStatus').dataset.issue = String(!!(watches.supportMessage || watches.error || watches.availabilityMessage));
   const help = $('watchHelp'), needsHelp = watches.discoveryHelp || watches.availability === false;
   if (needsHelp && !help.dataset.shownForError) { help.open = true; help.dataset.shownForError = '1'; }
@@ -156,10 +157,16 @@ function renderWatches() {
     row.querySelector('.watch-device-details').textContent = d ? `${d.name} · ${d.device.id} · ${watches.rate(d).toFixed(0)} Hz` : '';
     button.hidden = !d; button.disabled = !!(d?.connecting && d?.paused);
     const label = d?.connecting ? (d.paused ? 'Canceling…' : 'Cancel connection') : d?.connected ? 'Disconnect' : 'Reconnect';
-    action(button, label, d?.connected || d?.connecting ? 'cancel' : 'connect', `${label} ${limb.toLowerCase()} watch`);
-    button.onclick = () => d.connected || d.connecting ? watches.disconnect(d.device.id) : watches.reconnect(d.device.id).catch(error => { watches.error = error.message; renderWatches(); });
+    action(button, label, d?.connected || d?.connecting ? 'cancel' : 'connect', `${label} ${limb.toLowerCase()} ${singular}`);
+    button.onclick = () => d.connected || d.connecting ? watches.disconnect(d.device.id) : watches.reconnect(d.device.id).catch(error => {
+      if (watches.devices.get(d.device.id) === d) { watches.error = error.message; renderWatches(); }
+    });
   });
 }
+$('sensorKit').onchange = event => {
+  try { watches.setKit(event.target.value); }
+  catch (error) { watches.error = error.message; renderWatches(); }
+};
 for (const id of ['watchArms', 'watchLegs']) $(id).onchange = () => {
   try {
     watches.setAssignments({ armsPairID: $('watchArms').value, legsPairID: $('watchLegs').value || null });
@@ -1112,7 +1119,9 @@ function packagingProgress(progress) { $('recMsg').textContent = `Preparing down
 $('recMic').checked = false;
 window.addEventListener('pageshow', () => { if (!recorder.starting && !recorder.recording) $('recMic').checked = false; });
 let recordingStartGeneration = 0;
-function lockRecordingOptions(locked) { $('recMic').disabled = locked; $('recWhat').disabled = locked; }
+function lockRecordingOptions(locked) {
+  $('recMic').disabled = locked; $('recWhat').disabled = locked; $('sensorKit').disabled = locked;
+}
 function cancelRecordingStart() {
   delete $('recMsg').dataset.elapsed;
   ++recordingStartGeneration; recorder.cancelStart(); lockRecordingOptions(false);
@@ -1150,6 +1159,7 @@ function finishRecording(retry = false) {
     $('rec').disabled = true; $('recDot').hidden = true;
     $('rec').classList.remove('on'); action($('rec'), 'Preparing…', 'record');
     packagingProgress(0);
+    lockRecordingOptions(true);
     try {
       const r = await (retry ? recorder.retry(packagingProgress) : recorder.stop(packagingProgress));
       if (r) {

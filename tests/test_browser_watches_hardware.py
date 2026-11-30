@@ -1,17 +1,21 @@
-"""Opt-in real four-watch test through the app's Chrome Bluetooth chooser.
+"""Opt-in four-sensor test through the live app's kit selector and Chrome chooser.
 
 No fake Bluetooth adapter, camera access, or firmware changes. Selects only the
-four explicitly named M5 watches; disconnects them on completion. Requires
-Chrome Bluetooth permission and four watches advertising pairs 00 and 01.
+four explicitly named sensors and disconnects them on completion. Power only
+the requested kit. Both kits advertise identical pair and side names.
 """
 import argparse
 import asyncio
 import base64
+import csv
 import functools
 import http.server
+import io
 import json
-from pathlib import Path
 import threading
+import zipfile
+from pathlib import Path
+from typing import Any
 
 from playwright.async_api import async_playwright
 
@@ -20,11 +24,11 @@ NAMES = {f'M5StickC-IMU-{pair}-{role}' for pair in ('00', '01') for role in ('L'
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *_args):
+    def log_message(self, *_args: object) -> None:
         pass
 
 
-async def run(args):
+async def run(args: argparse.Namespace) -> None:
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0),
         functools.partial(QuietHandler, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -35,11 +39,14 @@ async def run(args):
                 page = await browser.new_page()
                 await page.goto(f'http://127.0.0.1:{server.server_port}/web/live/')
                 await page.bring_to_front()
+                await page.wait_for_function("document.body.dataset.ready === 'true'")
+                await page.get_by_label('Sensor kit', exact=True).select_option(args.kit)
                 cdp = await page.context.new_cdp_session(page)
                 await cdp.send('DeviceAccess.enable')
-                prompt = {}
-                consumed_prompts = set()
-                def update_prompt(event):
+                prompt: dict[str, Any] = {}
+                consumed_prompts: set[str] = set()
+
+                def update_prompt(event: dict[str, Any]) -> None:
                     if event['id'] not in consumed_prompts:
                         prompt.update(event)
                 cdp.on('DeviceAccess.deviceRequestPrompted', update_prompt)
@@ -60,7 +67,7 @@ async def run(args):
                         return connect.apply(this, args);
                     };
                 }''')
-                selected = set()
+                selected: set[str] = set()
                 for _ in range(4):
                     prompt.clear()
                     await page.click('#watchConnect')
@@ -77,7 +84,11 @@ async def run(args):
                     else:
                         if prompt.get('id'):
                             await cdp.send('DeviceAccess.cancelPrompt', {'id': prompt['id']})
-                        raise AssertionError('No remaining watch found. Check Chrome Bluetooth permission and other connected apps.')
+                        raise AssertionError(
+                            f'No remaining {args.kit} device found. Connected: {sorted(selected)}. '
+                            'Check device power, Chrome Bluetooth permission and other apps.'
+                        )
+                    assert candidate is not None
                     await page.wait_for_function('''name => [...hardwareWatches.devices.values()].some(
                         device => device.name === name && hardwareWatches.status(device) === 'streaming')''',
                         arg=candidate['name'], timeout=20000)
@@ -133,8 +144,27 @@ async def run(args):
                 assert len(result['report']) == 4
                 assert all(device['sample_count'] > 100 and device['sync_success'] and not device['error']
                            for device in result['report']), result['report']
+                recording = base64.b64decode(result['zip'])
+                with zipfile.ZipFile(io.BytesIO(recording)) as archive:
+                    sensors = json.loads(archive.read('manifest.json'))['watches']
+                    metadata = json.loads(archive.read('metadata.json'))
+                    assert sensors['sensor_kit'] == metadata['sensor_kit'] == args.kit
+                    devices = {d['device_id']: d for d in sensors['devices']}
+                    assert all(devices[i]['sample_count'] > 0 for i in range(4))
+                    assert len(devices[2]['connection_intervals']) == 2
+                    assert len(devices[2]['time_sync']) == 2
+                    rows = list(csv.DictReader(io.StringIO(archive.read('imu_data.csv').decode())))
+                    assert len(rows) == sensors['sample_count']
+                    for slot, device in devices.items():
+                        samples = [r for r in rows if int(r['device_id']) == slot]
+                        assert len(samples) == device['sample_count']
+                        assert all(int(r['role']) == slot % 2 for r in samples)
+                        has_gyro = any(
+                            float(r[axis]) for r in samples for axis in ('gx', 'gy', 'gz')
+                        )
+                        assert has_gyro == (args.kit == 'm5sticks3'), (device['name'], has_gyro)
                 args.output.mkdir(parents=True, exist_ok=True)
-                (args.output / 'hardware.zip').write_bytes(base64.b64decode(result['zip']))
+                (args.output / 'hardware.zip').write_bytes(recording)
                 (args.output / 'report.json').write_text(json.dumps(result['report'], indent=2) + '\n')
                 print(json.dumps(result['report'], indent=2), flush=True)
                 await page.evaluate('''async () => {
@@ -142,7 +172,11 @@ async def run(args):
                     clearInterval(hardwarePainter); hardwareVideoStream.getTracks().forEach(t=>t.stop());
                     await hardwareAudio.close();
                 }''')
-                print('PASS four physical watches, time sync, recording and explicit reconnect; all released', flush=True)
+                assert await page.evaluate(
+                    '[...hardwareWatches.devices.values()].every(d => !d.device.gatt.connected)'
+                )
+                print(f'PASS four physical {args.kit} devices, {len(rows)} CSV samples, '
+                      'time sync, gyro and explicit reconnect. All released.', flush=True)
             finally:
                 await browser.close()
     finally:
@@ -151,5 +185,7 @@ async def run(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--kit', choices=('watches', 'm5sticks3'), default='watches',
+                        help='Power only this kit before running the test.')
     parser.add_argument('--output', type=Path, required=True, help='Directory for the hardware report and recording ZIP')
     asyncio.run(run(parser.parse_args()))

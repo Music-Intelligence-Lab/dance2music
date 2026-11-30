@@ -1,5 +1,27 @@
 # Project Status
 
+## 2026-11-30 - M5StickS3 sensor kit in Live
+
+- Implemented locally on `main`. **Motion sensors → Sensor kit** defaults to
+  Watches and remembers the selected kit. Each device requires one chooser
+  confirmation to enroll its browser ID. Both kits share the same four limb
+  assignments. Switching between takes releases devices and clears plot history.
+- New recordings identify the selected kit in the manifest and IMU metadata.
+  Verified CRCs, SHA-256 checksums, schema version, CSV columns and sample counts
+  on both the earlier 1,290-sample recording and the new 1,336-sample take.
+- Four physical M5StickS3 units streamed simultaneously through the new
+  selector at 43.4–44.2 Hz. All synchronized and produced nonzero gyro data.
+  The take contained 357 left-arm, 358 right-arm, 263 left-leg and 358 right-leg
+  samples. The left leg disconnected and reconnected during capture. Chrome
+  released all four devices at the end.
+- Chrome tests passed for first pairing, reload, identical names, cross-kit
+  rejection, switching during a chooser or reconnect, retired notifications,
+  gyro signs in plots and CSV, T-Watch zero gyro, and recording-phase locks.
+  The recording, layout, plot and Spectral Bass suites and all 158 Node tests
+  passed. Mypy passed on the four edited Python test files. Ruff reported 52
+  existing line-length findings on untouched lines and none on edited lines.
+  Refreshed the local AST graph. All planned acceptance checks are complete.
+
 ## 2026-11-30 - Spectral Bass in Live
 
 - Implemented locally on `main`. **Sound & music → Mode → Spectral Bass** starts
