@@ -2,7 +2,8 @@
 
 ## 2026-11-30 - String Octave: Song from close up, camera messages
 
-- State: Branch experiments/string-octave-close-camera, local; not merged.
+- State: Branch experiments/string-octave-close-camera; pushed and merged on
+  2026-12-01 after a report that the public Duet link was not working.
 - Problem: with the camera, the Duet was silent unless the performer stood far
   away. Two rules meant for full-body footage: a body counted as offstage when
   its torso was over a fifth of the picture's height, and the body reader
