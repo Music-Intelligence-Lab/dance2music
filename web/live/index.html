@@ -253,8 +253,15 @@
     <option value="fingers">six chords from fingers (needs hands)</option>
     <option value="twofive">ii–V–I from pose</option>
     <option value="twofive_alt">ii–V–I, strong movement alters V</option>
-    <option value="fixed">one chord (A minor add9)</option></select></label>
+    <option value="fixed">one chord (A minor add9)</option>
+    <option value="duet">Duet · two hands sing two lines (no harmony)</option></select></label>
   <div class="rules" id="rules"></div>
+  <p class="note" id="duetNote" hidden>Two string lines and no chords: your right hand sings the upper line (violins), your left
+    the lower (cellos, a tenth below). Height is pitch, from the hip to above the head. A fast hand leaps, and slides into
+    the note. An open hand bows; a fist is silence (with hand tracking on, in Hands). A hand that hangs, or stays still for
+    2.5 s, rests its line. Hand speed is loudness. Pad, bass, plucks and tuned wind are silent here; the lines are not sent
+    over MIDI. The whole body need not be in view. Every setting is in the
+    <a href="../experiments/string-octave/?version=duet" target="_blank" rel="noopener">String Octave</a> study.</p>
   <div id="instrumentControls" class="instrument-controls" hidden>
     <label>Root control <select id="rootMode"><option value="interval">relative intervals</option>
       <option value="midpoint">12-sector midpoint ring</option></select></label>
@@ -331,7 +338,7 @@
   <h2>Movement</h2>
   <details class="help"><summary>Movement Dictionary studies</summary>
     <p>Explore the separate <a href="../experiments/movement-dictionary/#body-turns" target="_blank" rel="noopener">Body turns study</a>: confirmed quarter turns transpose the choir. Circles and Together keep their original behavior.</p>
-    <p>Explore <a href="../experiments/string-octave/" target="_blank" rel="noopener">String Octave</a>: open a video and the body arranges four string parts (a walking bass under the Rule of the Octave, the hands lead the melody). Its <a href="../experiments/string-octave/?version=duet" target="_blank" rel="noopener">Duet</a> version has no harmony: each hand sings a line (height is pitch, an open hand is the bow and a fist lifts it, the hand's speed is loudness).</p>
+    <p>Explore <a href="../experiments/string-octave/" target="_blank" rel="noopener">String Octave</a>: open a video and the body arranges four string parts (a walking bass under the Rule of the Octave, the hands lead the melody). Its <a href="../experiments/string-octave/?version=duet" target="_blank" rel="noopener">Duet</a> version has no harmony: each hand sings a line (height is pitch, an open hand is the bow and a fist lifts it, the hand's speed is loudness). The Duet also plays here: Sound &amp; music → Harmony → Mode.</p>
   </details>
   <div id="meters"></div>
   <label style="margin-top:6px">Energy memory <span class="rng"><input type="range" id="energyS" min="0.5" max="12" step="0.5">

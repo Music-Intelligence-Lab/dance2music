@@ -21,6 +21,7 @@ import { snapshotPose, handDisplayState } from './observations.js';
 import { MagentaScene } from './magenta.js';
 import { PianoPlayer } from './piano.js';
 import { availability, availableScene, downloadLink as appDownloadLink } from './app-availability.js';
+import { duet } from './duet.js';
 
 import { action, initPresentation } from './presentation.js';
 initPresentation();
@@ -65,12 +66,15 @@ const piano = new PianoPlayer(engine);
 const midi = new MidiOutput({ notify: midiStatus });
 const phone = new URLSearchParams(location.search).has('phone');
 const initialMode = store.get('mode', phone ? 'instrument' : 'six');
-let follower = new ChordFollower(initialMode === 'instrument' ? 'six' : initialMode);
+// The chord follower behind each harmony mode. The Duet has no harmony: one chord, unheard.
+const followerMode = mode => mode === 'instrument' ? 'six' : mode === 'duet' ? 'fixed' : mode;
+let follower = new ChordFollower(followerMode(initialMode));
 const instrument = new InstrumentController({ root_mode: store.get('rootMode', 'interval') });
 const instrumentFrames = new InstrumentFrames();
 const midiSpan = new MidiSpan();
 let lastInstrument = null, controllerMs = 0;
 const isInstrument = () => $('mode').value === 'instrument';
+const isDuet = () => $('mode').value === 'duet';
 // Display aliases only: tracking/controller/replay/MIDI retain their existing L/R IDs.
 const displayedHand = side => side === 'L' ? 'R' : side === 'R' ? 'L' : side;
 function currentChord() {
@@ -334,6 +338,7 @@ async function start() {
     $('rec').disabled = !window.MediaRecorder || recorder.busy || !!recorder.pending;
     status('Running · move to make music');
     loop();
+    syncDuet();
     if(sceneWanted()&&$('sceneMode').value==='magenta')magenta.start();
   } catch (e) {
     if (generation !== sessionGeneration) return;
@@ -347,7 +352,7 @@ async function stop() {
   stopping = true; starting = false; ++sessionGeneration; ++sourceGeneration; ++modelGeneration;
   midi.silence(true);
   running = false; scene.stop(); $('go').disabled = true; lockSessionOptions();
-  piano.stop();
+  piano.stop(); duet.stop();
   const magentaStopped=magenta.stop();
   if (recorder.starting) cancelRecordingStart();
   // Include the note-off damping tail in the final audible mix and the events
@@ -374,7 +379,7 @@ function watchAudio() {
 $('tap').onclick = () => { engine.unlock(); setTimeout(() => { if (engine.ctx) $('tap').hidden = engine.ctx.state === 'running'; }, 300); };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) midi.silence(true);
-  if (document.hidden && running) engine.idle();
+  if (document.hidden && running) { engine.idle(); duet.idle(); }
   if (!document.hidden && running && engine.ctx && engine.ctx.state !== 'running') $('tap').hidden = false; });
 
 // ── the loop: one pose per new video frame ────────────────────────────
@@ -408,6 +413,7 @@ function loop() {
         const f = lms ? feats.update(lms.map(p => ({ x: p.x, y: p.y, visibility: p.visibility })), t, W, H) : null;
         try { rawHands = hands.detect(v, f, now, recorder.active); }
         catch (error) { rawHands = { mode: hands.mode, status: 'error', error: error.message, inferences: [] }; }
+        if (isDuet()) duet.frame(lms, res.worldLandmarks?.[0], W, H, now, hands);
         if (isInstrument()) {
           frameGestureEvents = [];
           const started = performance.now();
@@ -616,6 +622,7 @@ function draw() {
   $('deg').textContent = c.degree;
   if (isInstrument()) $('deg').textContent = lastInstrument?.locked ? 'ROOT LOCKED' :
     lastInstrument?.ball_owner ? `BALL ${displayedHand(lastInstrument.ball_owner)}` : lastInstrument?.split ? 'TWO BALLS' : 'MIDPOINT';
+  if (isDuet()) { $('sym').textContent = duet.label(); $('deg').textContent = 'duet'; }
   document.querySelectorAll('#rules [data-r]').forEach(d =>
     d.classList.toggle('now', !!r && d.dataset.r === r.rule));
   handReadout();
@@ -754,7 +761,8 @@ function applyMix() {
   for (const [k,defaultVolume] of LAYERS) {
     const m = mix[k] || (mix[k] = { vol: defaultVolume, mute: false });
     const instrumentMute = isInstrument() && ['bass', 'plucks', 'wind', 'wind tuned', 'drums'].includes(k);
-    engine.level(k, m.mute || instrumentMute ? 0 : m.vol);
+    const duetMute = isDuet() && ['pad', 'bass', 'plucks', 'wind tuned'].includes(k);   // no harmony: the layers that play the chord
+    engine.level(k, m.mute || instrumentMute || duetMute ? 0 : m.vol);
     $('mv-' + k.replace(' ', '_')).textContent = Math.round(m.vol * 100) + '%';
   }
   engine.masterLevel(isInstrument() && $('soundRoute').value === 'midi' ? 0 : mix.master.vol); $('mv-master').textContent = Math.round(mix.master.vol * 100) + '%';
@@ -915,6 +923,7 @@ function showRules() {
   const m = $('mode').value;
   $('instrumentControls').hidden = m !== 'instrument'; $('gestures').hidden = m === 'instrument';
   $('gestureNote').hidden = m !== 'instrument';
+  $('duetNote').hidden = m !== 'duet'; $('timbre').disabled = m === 'duet';
   $('rules').innerHTML = (RULES[m] || []).map(([d, t]) =>
     `<div data-r="${d}"><b style="color:${DEG[d]}">${d}</b>${t}</div>`).join('') +
     (m === 'six' ? '<div class="note">“hands” = their midpoint, relative to your torso; left/right as you face the camera</div>' : '');
@@ -922,7 +931,7 @@ function showRules() {
 $('mode').onchange = () => {
   midi.silence(true);
   store.set('mode', $('mode').value);
-  follower = new ChordFollower(isInstrument() ? 'six' : $('mode').value);
+  follower = new ChordFollower(followerMode($('mode').value));
   instrument.reset(); instrumentFrames.reset(); midiSpan.reset(); lastInstrument = null; sparks = []; sparkGroups = {};
   hands.instrument = isInstrument(); hands.L.reset(); hands.R.reset();
   if (isInstrument() && $('handMode').value === 'off') { $('handMode').value = 'far'; $('handMode').onchange(); }
@@ -930,7 +939,23 @@ $('mode').onchange = () => {
     $('timbre').value = isInstrument() ? 'native' : 'saw'; engine.setTimbre($('timbre').value);
   }
   showRules(); instrumentReadout(); configureMidi(); if (engine.ctx) { applyMix(); engine.setChord(currentChord(), true); }
+  syncDuet();
 };
+// The Duet joins a running session, or leaves it. Its engine belongs to the String Octave experiment and is
+// loaded on first use; where that folder is not served the option is switched off and the six chords return.
+async function syncDuet() {
+  if (!running || !isDuet()) { duet.stop(); return; }
+  const session = sessionGeneration;
+  try {
+    if (await duet.start(engine.ctx, engine.originalMix, status) && running && session === sessionGeneration)
+      status(recorder.recording ? 'Running · recording' : 'Running · move to make music');
+  } catch (error) {
+    const option = $('mode').querySelector('[value="duet"]');
+    option.disabled = true; option.textContent = 'Duet (not available here)';
+    if (isDuet()) { $('mode').value = 'six'; $('mode').onchange(); }
+    status('The Duet could not be loaded: ' + error.message);
+  }
+}
 hands.instrument = isInstrument();
 if (isInstrument() && $('handMode').value === 'off') $('handMode').value = 'far';
 $('rootMode').value = instrument.root_mode;
@@ -1158,7 +1183,7 @@ async function toggleRecord() {
         recordMicrophone: $('recMic').checked, onMicrophoneStatus: recordingStatus,
         configuration: recordingConfiguration, onUnexpectedStop: () => finishRecording(),
         finalAnalysis: () => $('sceneMode').value==='magenta'?{magenta_events:magenta.takeEvents(recorder.t0)}:$('sceneMode').value==='floor-piano'?{piano_events:piano.takeEvents(recorder.t0)}:null,
-        label: () => { const c = currentChord(); return [c.symbol, c.degree, DEG[c.degree] || '#efe9df']; } });
+        label: () => { const c = currentChord(); return isDuet() ? [duet.label(), 'duet', '#efe9df'] : [c.symbol, c.degree, DEG[c.degree] || '#efe9df']; } });
       if (recorder.starting) {
         action($('rec'), 'Cancel recording', 'cancel');
         $('recMsg').textContent = 'Allow microphone access, or cancel recording.';
