@@ -19,6 +19,7 @@
   and this branch 46 in 40 s. Scores of full-body clips change only in the
   seconds where the dancer stands at the camera.
 - Not checked: a person at a real laptop camera after the change.
+
 ## 2026-11-30 - M5StickS3 sensor kit in Live
 
 - Implemented locally on `main`. **Motion sensors → Sensor kit** defaults to
