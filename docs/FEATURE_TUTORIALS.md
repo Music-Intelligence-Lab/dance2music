@@ -4,6 +4,7 @@ The browser translation is now available locally:
 
 - [Pair watches or M5StickS3 units in Live](#pair-watches-or-m5sticks3-units-in-live)
 - [Play Spectral Bass in Live](#play-spectral-bass-in-live)
+- [Play the Duet in Live](#duet-two-hands-sing-two-string-lines)
 - [Play the instrument in JavaScript](#play-anthonys-instrument-in-the-browser)
 - [Save a smaller performance recording](#save-a-smaller-performance-recording)
 - [Use the iPhone camera and sound with --phone](#iphone-camera-and-sound)
@@ -20,7 +21,6 @@ Start here for the current native Python instrument:
 - [Play one note in Ableton](#play-one-root-note-in-ableton)
 - [Safari website MIDI through your Mac's IAC ports](#safari-on-macos-iac-midi)
 - [Run on macOS](#native-instrument-on-macos)
-- [Duet: two hands sing two string lines](#duet-two-hands-sing-two-string-lines)
 
 ## Pair watches or M5StickS3 units in Live
 
