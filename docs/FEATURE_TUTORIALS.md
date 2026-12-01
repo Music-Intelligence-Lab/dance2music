@@ -20,6 +20,7 @@ Start here for the current native Python instrument:
 - [Play one note in Ableton](#play-one-root-note-in-ableton)
 - [Safari website MIDI through your Mac's IAC ports](#safari-on-macos-iac-midi)
 - [Run on macOS](#native-instrument-on-macos)
+- [Duet: two hands sing two string lines](#duet-two-hands-sing-two-string-lines)
 
 ## Pair watches or M5StickS3 units in Live
 
@@ -875,3 +876,21 @@ Screenshots/results are saved under `output/web-port/`. Upstream's
 `tests/test_browser_live_layout.py` and `tests/test_browser_recording.py` also
 accept `CHROME_EXECUTABLE` for the same browser.
 These checks do not establish real iPhone camera recognition or performance.
+
+## Duet: two hands sing two string lines
+
+1. Open the live app, press **Start** (camera or a video file).
+2. In **Sound & music → Harmony → Mode** choose **Duet · two hands sing two lines (no harmony)**.
+   The first time, the string recordings load (a few megabytes).
+3. Move your hands. Your right hand is the upper line (violins), your left the lower (cellos, a
+   tenth below). Height is pitch, from the hip to above the head. A fast hand leaps and slides
+   into its note. Hand speed is loudness. A hand that hangs, leaves the bottom of the picture or
+   stays still for 2.5 s rests its line. The whole body need not be in view.
+4. With **Hands → Tracking** on, a fist lifts that hand's bow (silence) and an open hand sets it
+   again. With tracking off every hand counts as open.
+
+The pad, bass, plucks and tuned wind are silent in this mode; percussion, the mixer's master,
+recording and the scene keep working. The lines are not sent over MIDI from the live app; the
+[String Octave](../web/experiments/string-octave/README.md) page sends them (channels 1 and 3) and
+has every setting of the mapping. The engine is that page's, loaded on first use; where its
+folder is not served the option switches itself off and the six chords return.

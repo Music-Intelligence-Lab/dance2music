@@ -1,5 +1,29 @@
 # Project Status
 
+## 2026-12-01 - Live: Duet mode (two hands, two string lines, no harmony)
+
+- State: Branch live/duet-mode, merged with main as of 2026-12-01 (Spectral
+  Bass and the sensor kit). Pull request open for review; not merged.
+- Changes: a new option in Sound & music → Harmony → Mode. web/live/duet.js
+  loads the String Octave experiment's song engine on first use and feeds it
+  the app's own pose (and its hand tracker's fist reading when Hands tracking
+  is on); the two lines join the app's mix through the engine's original-mix
+  node, so the master, the limiter and recording apply. The layers that play
+  the chord (pad, bass, plucks, tuned wind) are silent while it is selected.
+  The experiment's files are not copied or changed.
+- Verification: 90 Node tests pass (5 new in tests/live_duet.test.mjs). In
+  headless Chrome with a file as the camera: on a full-body feed both lines had
+  notes within 1 s, the lines' node sounded (RMS up to 0.13) and the chord
+  layers measured 0; on a feed cut off above the hips both lines had notes
+  within 4 s. Switching to six chords removed the lines and brought the pad
+  back; switching to Duet again worked; no page errors.
+- Not checked: the fist with the app's hand tracking on in a browser (unit
+  test only), a person at a real camera, the packaged Mac app (if it does not
+  serve web/experiments the option disables itself; not tried), Safari, phones,
+  MIDI (the Duet is not sent over MIDI from the live app).
+- Outstanding: graphify is not installed on this machine, so the code graph was
+  not refreshed.
+
 ## 2026-12-01 - String Octave: first visit no longer looks stuck
 
 - State: Branch experiments/string-octave-loading; pushed and merged the same
