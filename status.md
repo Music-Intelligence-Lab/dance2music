@@ -1,5 +1,25 @@
 # Project Status
 
+## 2026-12-01 - String Octave: first visit no longer looks stuck
+
+- State: Branch experiments/string-octave-loading; pushed and merged the same
+  day (the public Duet link had been reported as not working).
+- Problem: a first visit downloads about 50 MB (body tracker 31 MB, hand reader
+  8 MB, strings) behind an unchanging "loading" line, and the sound was switched
+  on only after those downloads. A browser that had by then forgotten the click
+  never answered, and the page waited for ever with no message.
+- Changes: the models are fetched by the page and the status line counts the
+  megabytes; the sound is switched on at the click that chooses a source; if
+  the browser still holds it back the page goes on and shows a "Sound is off:
+  click here" button until the next click or key press. Clicking the empty
+  timeline no longer raises an error.
+- Verification: 18 Node tests pass. With sound held back (simulated: resume
+  never answers), the old deployed page stayed stuck with no camera and no
+  notes; this branch started the camera, showed the button, and one click
+  switched the sound on. In Playwright's WebKit 26 (Safari's engine) a video
+  opened in the page ran at 21 frames a second and wrote 38 notes in 20 s.
+- Not checked: Safari itself with a real camera, Firefox, phones.
+
 ## 2026-11-30 - String Octave: Song from close up, camera messages
 
 - State: Branch experiments/string-octave-close-camera; pushed and merged on
