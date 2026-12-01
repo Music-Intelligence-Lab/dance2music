@@ -2,9 +2,10 @@
 // Run: node --test tests/spectral_bass.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Sound, SB } from '../web/experiments/spectral-bass/sound.js';
 import { Dictionary } from '../web/experiments/movement-dictionary/measure.js';
 import { SP, controls, spectrum, centroid, scaleStep, Strokes, KNOBS, SOURCES, knobs, defaultRouting, volumeGain, lfoHz } from '../web/experiments/spectral-bass/spectral.js';
-import { openness } from '../web/experiments/spectral-bass/hands.js';
+import { HandOpenness, openness } from '../web/experiments/spectral-bass/hands.js';
 
 // a body facing the camera, world metres (origin at the hips, y down)
 const BASE = {
@@ -103,3 +104,50 @@ test('hand openness: a fist reads near 0, an open palm near 1, on a log scale', 
   const mid = openness(hand(Math.sqrt(1.05 * 1.9))).open;
   assert.ok(Math.abs(mid - 0.5) < 0.02, `geometric middle reads ${mid}`);
 });
+
+test('Classic matches the original fixed resonance response at D2', () => {
+  // Golden values from experiments/spectral-bass at 041d3d3.
+  const c = { bright: 0.7, peak: 0.32, lean: -0.2, stretch: 0.6, energy: 0.8 };
+  const sp = spectrum(73.41619197935188, c, 'classic');
+  const gains = [0.5350354168306953, 0.2959520390729991, 0.3320507952150587,
+    0.1073068555916788, 0.02338108576246522, 0.011812717625994446];
+  [0, 1, 2, 7, 23, 47].forEach((i, j) => assert.ok(Math.abs(sp.gains[i] - gains[j]) < 1e-12));
+  assert.ok(Math.abs(centroid(sp) - 266.58235415227654) < 1e-9);
+  assert.notDeepEqual(sp.gains, spectrum(73.41619197935188, c).gains);
+});
+
+test('Routed reads fresh 3D openness, holds a lost hand for one second, then opens', () => {
+  const hands = new HandOpenness();
+  const points = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 1 }));
+  points[0].z = 0;
+  for (let i = 0; i < 30; i++) hands.observe('left', points, i / 30);
+  const held = hands.sources().openL;
+  assert.ok(held < 0.001);
+  hands.observe('left', null, 1.9);
+  assert.equal(hands.sources().openL, held);
+  for (let i = 60; i < 150; i++) hands.observe('left', null, i / 30);
+  assert.ok(hands.sources().openL > 0.99);
+  assert.equal(hands.sources().openR, 1);
+});
+
+
+for (const version of ['classic', 'routed']) {
+  test(version + ' lands a late-lookahead stroke on the next eighth and cancels on Stop', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const sound = new Sound(version), notes = [];
+    sound.onNote = (note, dir, time) => notes.push([note, dir, time]);
+    sound.ctx = { currentTime: 0.1 };
+    sound.gridStart = 0.1; sound.quantise = false;
+    sound.stroke(1);
+    const beat = 0.1 + 60 / SB.bpm / 2;
+    sound.ctx.currentTime = beat - 0.04;
+    sound.quantise = true; sound.stroke(1);
+    assert.deepEqual(notes, [[40, 1, 0.1]]);
+    sound.ctx.currentTime = beat; t.mock.timers.tick(41);
+    assert.deepEqual(notes[1], [41, 1, beat]);
+    sound.ctx.currentTime += 0.01;
+    sound.stroke(-1); assert.equal(sound.pending.length, 1);
+    sound.stop(); t.mock.timers.tick(500);
+    assert.equal(sound.pending.length, 0); assert.equal(notes.length, 2);
+  });
+}

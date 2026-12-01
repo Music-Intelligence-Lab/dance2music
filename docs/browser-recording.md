@@ -9,9 +9,18 @@ is one `dance2music-<UTC-time>-<session-id>.zip` containing:
 - `manifest.json`: session identity, timing, effective configuration history,
   model provenance, artifact sizes, and SHA-256 checksums.
 - `observations.jsonl`: one JSON object per processed video frame.
-- `imu_data.csv`: every valid watch notification received during capture.
+- `imu_data.csv`: every valid notification from the selected sensor kit during capture.
 - `metadata.json`, `recording_meta.json`, `sensor-assignments.json`: Python and
   Soniqflow assignment metadata, included even in takes without watches.
+
+Spectral Bass adds `spectral-bass-classic.csv` or `spectral-bass-routed.csv`
+for each version used, including both when a take switches versions. The `t`
+column measures seconds from recording start. The manifest configuration
+history includes version, calibration and control settings. The
+`spectral_note_changes` timeline logs each played scale step with its version,
+MIDI note, direction and recording-relative `timestamp_s`. Each tracked
+spectral frame also carries its current controls and note in
+`analysis.spectral_bass`.
 
 Recording always includes the body pose. Detailed hands are included when
 enabled; off/near/far changes are preserved within the recording. Sound-only
@@ -344,14 +353,23 @@ timestamp when its effect starts during recording. Contacts are application
 estimates rather than measured physical collisions. Held contact does not emit
 repeated events. Depth maps and masks remain excluded.
 
-## Four-watch setup and Zones review
+<a id="four-watch-setup-and-zones-review"></a>
+
+## Sensor kit setup and Zones review
 
 Use a browser exposing Web Bluetooth, such as desktop Chrome, over HTTPS or
-localhost. Unsupported browsers show a watch explanation and keep normal
-recording available. Each **Connect watch** click opens one device chooser, as
-required by [Web Bluetooth's user-gesture rule](https://developer.chrome.com/docs/capabilities/bluetooth).
+localhost. In **Motion sensors → Sensor kit**, choose **Watches** or **M5StickS3**.
+Live defaults to Watches and remembers your last selection. Power only that kit
+for first pairing. Both models advertise `M5StickC-IMU-<pair>-L/R` and omit
+a model identifier. Use **Connect watch** or **Connect M5StickS3** once per device
+to associate its browser ID with the selected kit. Devices previously authorized
+in Chrome also need this confirmation once. Live rejects a device already
+enrolled in the other kit.
 
-Firmware advertises `M5StickC-IMU-<pair>-L/R`, including on T-Watch hardware.
+Switch kits between takes. Switching releases the previous connections, cancels
+retries and clears all four plot histories. The selector locks as soon as
+recording starts, including while waiting for microphone permission, and unlocks
+after packaging.
 Arms default to pair `00`, legs to `01`; legs can be disabled. These preferences
 persist locally. Assignments are locked during connection/startup/capture and
 cannot share a pair. Device IDs are left/right arm `0/1`, left/right leg `2/3`;
@@ -360,17 +378,18 @@ Indicators show name, connection/streaming state, battery, and recent Hz.
 Two seconds without valid notifications produces “connected · no stream”.
 Battery bytes `0` and `255` mean unknown. Errors remain visible on the slot.
 
-**Show live graphs** displays a scrolling plot for each limb below the camera
-view as soon as a watch is selected. No camera or recording needs to be running.
+**Live sensor graphs** displays a scrolling plot for each connected limb below
+the camera view. The graphs also work before starting the camera or a recording.
 Choose acceleration XYZ, acceleration magnitude, or gyroscope XYZ, with a 5, 8,
 or 20 second window. Axes use a common automatic scale across limbs; acceleration
-includes gravity (roughly 1 g magnitude at rest). T-Watch gyro fields remain zero.
+includes gravity (roughly 1 g magnitude at rest). Rotate a StickS3 to see signed
+angular velocity in °/s. T-Watch firmware reports zero for all three gyro axes.
 The graphs refresh at up to 20 frames per second, preserve gaps over 200 ms,
 and keep a bounded display history. Hiding them does not stop capture; recording
 still saves every received valid sample. Graphs are a live monitor and are not
 burned into the recorded camera video.
 
-**Connect watch** starts scanning immediately and filters Chrome's chooser by
+The kit’s **Connect** button starts scanning immediately and filters Chrome's chooser by
 the shared `M5StickC-IMU-` name prefix. Unrelated devices such as keyboards and
 mice are hidden. This standard Web Bluetooth name filter needs no experimental
 flags, local launcher, or user configuration in supported Chrome browsers.
@@ -381,16 +400,15 @@ not used as discovery filters, because the firmware does not advertise them.
 Each new watch still needs selection in the browser's permission chooser.
 Chrome closes its chooser after one selection; the page cannot keep it open,
 enable multiple selection, or read the full detected-device list. After each
-selection, **Connect next watch** opens the chooser with already selected watch
-names excluded. Progress shows connected watches out of the configured two or
-four slots. When all slots connect, the button changes to **All watches connected**
-and is disabled. Selected but disconnected watches use their individual
+selection, the **Connect next** button opens the chooser with occupied names
+excluded. Progress shows connected devices out of the configured two or
+four slots. When all slots connect, the button is disabled. Disconnected devices use their individual
 **Reconnect** buttons. Partial sessions remain supported; this progress is not
 a count of devices detected nearby. Every new chooser is opened by a page click,
 preserving the browser's required user interaction.
 
-**Automatically connect paired watches** defaults on and is remembered locally.
-Once approved, watches for the selected arms/legs pairs connect when the page
+**Automatically connect paired devices** defaults on and is remembered locally.
+Enrolled devices in the selected kit and arms/legs pairs connect when the page
 opens, without another chooser. The app uses `getDevices()` to retrieve approved
 devices and `watchAdvertisements()` when available to discover them before
 connecting. A dropped or out-of-range watch retries automatically, with pauses
@@ -458,7 +476,10 @@ uint64 timestamp. Every valid notification becomes one row, with no browser
 resampling. Pending microphone permission, stopped takes, and packaging do not
 capture IMU. Watches stay connected across takes; unexpected disconnects retry
 when automatic connection is enabled. Manual Disconnect pauses retries.
-`manifest.watches` includes assignments, orientation, protocol, per-device
+`manifest.watches.sensor_kit` and `metadata.json`’s `sensor_kit` store
+`watches` or `m5sticks3`. Older bundles omit the field and can be read with
+the same CSV columns, limb IDs, and schema version. Treat a missing field as
+unspecified hardware. `manifest.watches` also includes assignments, orientation, protocol, per-device
 counts, recording-relative connection intervals and time-sync outcomes. Negative
 time-sync timestamps describe synchronization before recording began.
 
@@ -510,13 +531,21 @@ For an opt-in hardware test through the actual app's Chrome chooser:
 
 ```sh
 python tests/test_browser_watches_hardware.py --output /tmp/watch-hardware
+python tests/test_browser_watches_hardware.py --kit m5sticks3 --output /tmp/sticks3-hardware
 ```
 
-This selects only the four `00-L/R` and `01-L/R` watches, tests time sync and a
+Power only the kit you are testing. Each command selects its kit and the four
+`00-L/R` and `01-L/R` devices, tests time sync and a
 disconnect/reconnect, saves a ZIP with real IMU and synthetic media, and releases
-all connections. It needs Chrome Bluetooth permission and physical watches;
+all connections. It needs Chrome Bluetooth permission and four powered units;
 it is not part of the ordinary mocked test suite. `report.json` records measured
 rates, packet counts, gravity magnitude, battery, and gyro values.
+
+On 2026-11-30, all four physical M5StickS3 units streamed together at
+43.4–44.2 Hz through the M5StickS3 selector. The exported take contained
+1,336 samples, including 263 from the left leg across a disconnect and
+reconnect. Each unit synchronized its clock and contributed nonzero gyro
+readings. The test released all four devices.
 
 Also verify discovery in the user's ordinary Chrome profile. During hardware
 testing on 2026-10-26, both ordinary and fresh test profiles could show an empty

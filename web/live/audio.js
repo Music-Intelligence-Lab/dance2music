@@ -40,6 +40,8 @@ export class Engine {
 
     // master: dry + reverb → limiter → out
     this.bus = ctx.createGain();
+    this.spectralInput = null;
+    this.movementVoices = new Set();
     const dry = this.dry = ctx.createGain(); dry.gain.value = 0.8;
     const wet = this.wet = ctx.createGain(); wet.gain.value = 0.2;
     const verb = ctx.createConvolver(); verb.buffer = this.impulse(); verb.normalize = false;
@@ -287,7 +289,9 @@ export class Engine {
   // ── percussion ─────────────────────────────────────────────────────
   // Three synthesised voices; each hit is a handful of nodes that stop themselves.
   hit(kind, t, vel, pan = 0) {
-    percussionVoice(this.ctx,this.noiseBuf,this.layers.drums,kind,t,vel,pan);
+    const finish = percussionVoice(this.ctx, this.noiseBuf, this.layers.drums, kind, t, vel, pan,
+      voice => this.movementVoices.delete(voice));
+    this.movementVoices.add(finish);
   }
 
   // A beat at the detected tempo, phase-locked to her onsets: kick on 1 and 3,
@@ -353,10 +357,14 @@ export class Engine {
     const g = ctx.createGain(); g.gain.value = (this.pluckLevel ?? 1) * 0.55 * (0.25 + 0.75 * ev.strength);
     const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
     s.connect(g).connect(p).connect(this.layers['plucks']); s.start();
-    if(g.gain.value*this.layers.plucks.gain.value*this.inst.gain.value>.001){
-      const owner='pluck-'+(++this.noteId);this.note(owner,midi,true,ctx.currentTime,true);
-      s.onended=()=>this.note(owner,midi,false,ctx.currentTime);
-    }
+    const owner = 'pluck-' + (++this.noteId);
+    if (g.gain.value * this.layers.plucks.gain.value * this.inst.gain.value > .001)
+      this.note(owner, midi, true, ctx.currentTime, true);
+    const finish = () => {
+      s.onended = null; s.stop(); p.disconnect();
+      this.note(owner, midi, false, ctx.currentTime); this.movementVoices.delete(finish);
+    };
+    s.onended = finish; this.movementVoices.add(finish);
   }
 
   // A bright chord accent, independent of the movement-driven instrument gate.
@@ -393,6 +401,31 @@ export class Engine {
     return {chord:c.key,midi,frequency_hz:hz,timbre:shape==='sphere'?'bell':shape==='cube'?'mallet':'wood',pan,audio_time_s:t};
   }
 
+  // Swap only the movement instrument. Scene voices keep their own audio path.
+  // Spectral Bass brings its own reverb/compressor and bypasses the pad's gain mapping.
+  setSpectralMode(active) {
+    if (active === !!this.spectralInput) return;
+    if (active) {
+      this.bus.disconnect(this.movement);
+      for (const finish of this.movementVoices) finish();
+      for (const node of [this.wamp, this.tamp, this.pamp, this.bamp]) {
+        node.gain.cancelScheduledValues(this.ctx.currentTime);
+        node.gain.setValueAtTime(0, this.ctx.currentTime); node.gain._target = 0;
+      }
+      this.noteLevels = {}; this.syncNotes();
+      this.movement.disconnect(this.inst);
+      this.movement.connect(this.originalMix);
+      this.spectralInput = this.ctx.createGain();
+      this.spectralInput.gain.value = this.noteFaders?.bass ?? 1;
+      this.spectralInput.connect(this.movement);
+    } else {
+      this.spectralInput.disconnect(); this.spectralInput = null;
+      this.movement.disconnect(this.originalMix);
+      this.bus.connect(this.movement).connect(this.inst);
+      this.beatAt = undefined; this.lastBeatAt = undefined; this.scheduled = [];
+    }
+  }
+
   // a MediaStream of exactly what goes to the speakers, for the recorder
   recordStream() {
     if (!this.recDest) { this.recDest = this.ctx.createMediaStreamDestination(); this.limiter.connect(this.recDest); }
@@ -401,6 +434,8 @@ export class Engine {
 
   level(name, v) {
     const g = name === 'drums' ? this.drumFader : this.layers[name];
+    if (name === 'bass' && this.spectralInput)
+      this.spectralInput.gain.setTargetAtTime(v, this.ctx.currentTime, 0.03);
     if (g) g.gain.setTargetAtTime(v, this.ctx.currentTime, 0.03);
     this.noteFaders??={};this.noteFaders[name]=v;this.syncNotes();
   }
@@ -454,6 +489,7 @@ export class Engine {
   async stop() {
     for(const [owner,note] of [...this.activeNotes])this.note(owner,note,false);
     this.noteLevels={};this.noteFaders={};
+    for (const finish of this.movementVoices || []) finish();
     for(const finish of this.objectVoices||[])finish();
     this.objectNotes?.clear();
     if (this.ctx) await this.ctx.close();

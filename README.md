@@ -26,10 +26,11 @@ available for development and the video-analysis workflow.
     python live.py --offline                         # prepare pose, hands, 3D, and native Magenta for offline use
 
 The live server stays in its terminal; press **Ctrl+C** to stop it and release
-port 5092. **Connect watch** automatically scans for devices whose names start
-with `M5StickC-IMU-`, hiding unrelated Bluetooth devices. Select
-the `M5StickC-IMU-<pair>-L/R` watch in Chrome's chooser once per watch. Leave
-**Automatically connect paired watches** enabled to restore them when opening
+port 5092. In **Motion sensors → Sensor kit**, choose **Watches** or **M5StickS3**.
+For first pairing, power only the selected kit. Both advertise the same Bluetooth names.
+Click **Connect watch** or **Connect M5StickS3** and select the matching
+`M5StickC-IMU-<pair>-L/R` once per device. Leave
+**Automatically connect paired devices** enabled to restore the selected kit when opening
 the page and reconnect after a dropped connection. The launcher enables Chrome's
 experimental Bluetooth permission persistence feature. **Fully quit Chrome once
 before running the updated `python3 live.py`** so the launch option takes effect.
@@ -53,8 +54,8 @@ directly; fully quitting also helps recover stalled Bluetooth discovery.
 
 Browser **Record** now downloads one ZIP with the video (or sound only), raw
 33-point body pose, detailed hands when enabled, timestamps, and model/session
-metadata, plus every notification from up to four connected T-Watches.
-Use Arms/Legs pair assignments in **Watches**, then connect each watch once.
+metadata, plus valid notifications from up to four T-Watches or four M5StickS3 units.
+The default assignments use pair `00` for arms and `01` for legs.
 The [recording format and Zones v0.2 compatibility notes](docs/browser-recording.md)
 describe setup and timing. In the updated Python Zones app, **Import ZIP…**
 validates and converts the bundle for synchronized review and four-limb MIDI routing.

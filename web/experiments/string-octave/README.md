@@ -86,7 +86,7 @@ lists the source commit and files.
 ## Not checked
 
 - Nobody has listened to this sample set yet; it was checked by numbers only (loop seams, pitch, levels).
-- Not tried with a live camera or on a phone. The heavy model is a 30 MB download on first use.
+- Not tried on a phone or in Firefox; Safari only through Playwright's WebKit build, with a video file. A first visit downloads about 50 MB (the status line counts it); if the browser holds the sound back, a "Sound is off: click here" button appears.
 - The fist that lifts the bow has not been seen working on real footage: nobody makes a fist in the videos this was tuned on. Synthetic tests cover it.
 - The sung lines were tuned on a physically modelled solo violin and cello over MIDI; in the page they are section recordings bent to pitch, which is rougher.
 - For the four-voice versions the whole body should be in the picture; the mapping was tuned on wide shots of one dancer. In them a body closer than a fifth of the picture's height counts as offstage.

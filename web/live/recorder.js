@@ -210,6 +210,7 @@ export class Recorder {
       if (this.microphone.outcome === 'recording') this.microphone.outcome = microphone ? 'complete' : 'no_audio';
       manifest.microphone = { ...this.microphone };
       const extras = this.watchCapture.finish(manifest, this.watches, this.endMs, `recording.${ext}`);
+      extras.push(...this.observations.spectralFiles());
       const date = manifest.created_at.replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
       this.name = `dance2music-${date}-${manifest.session_id.slice(0, 8)}.zip`;
       this.pending = { media, mediaName: `recording.${ext}`, observations, manifest, microphone, extras,

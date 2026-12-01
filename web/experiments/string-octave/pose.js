@@ -21,12 +21,23 @@ function openness(L) {
   return Math.min(1, Math.max(0, (r / 4 - 1.1) / 0.8));
 }
 
+// a model file, with its progress: onProgress(bytes so far, total or 0). (Given a URL the tracker fetches it itself,
+// silently: tens of megabytes on a first visit look like a page that has stopped.)
+async function fetchBytes(url, onProgress) {
+  const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} for ${url}`);
+  const total = +r.headers.get('content-length') || 0, reader = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; if (onProgress) onProgress(got, total); }
+  const out = new Uint8Array(got); let o = 0; for (const c of parts) { out.set(c, o); o += c.length; }
+  return out;
+}
+
 export class LivePose {
   constructor() { this.mod = null; this.fileset = null; this.landmarker = null; this.model = ''; this.lastMs = -1; this.hands = null; this.wantHands = false; this.turn = 0; }
   // the hand reader (optional: only Song mode with a fist for a gate needs it). Call after load().
-  async loadHands() {
+  async loadHands(onProgress) {
     if (this.hands) return;
-    this.hands = await this.mod.GestureRecognizer.createFromOptions(this.fileset, { baseOptions: { modelAssetPath: HANDS, delegate: 'CPU' }, runningMode: 'IMAGE', numHands: 1,
+    const bytes = await fetchBytes(HANDS, onProgress);
+    this.hands = await this.mod.GestureRecognizer.createFromOptions(this.fileset, { baseOptions: { modelAssetBuffer: bytes, delegate: 'CPU' }, runningMode: 'IMAGE', numHands: 1,
       minHandDetectionConfidence: 0.3, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3, cannedGesturesClassifierOptions: { maxResults: -1, scoreThreshold: 0 } });
     this.canvas = document.createElement('canvas'); this.canvas.width = this.canvas.height = CROP; this.cx = this.canvas.getContext('2d');
   }
@@ -42,11 +53,12 @@ export class LivePose {
     const sc = {}; for (const c of (r.gestures && r.gestures[0]) || []) sc[c.categoryName] = c.score;
     return [r2(sc.Closed_Fist || 0), r2(sc.Open_Palm || 0), r2(r.worldLandmarks && r.worldLandmarks[0] ? curl(r.worldLandmarks[0]) : 0), r2(openness(r.landmarks[0]))];
   }
-  async load(model = 'heavy') {
+  async load(model = 'heavy', onProgress) {
     if (this.landmarker && this.model === model) return;
     if (!this.mod) { this.mod = await import(MP + 'vision_bundle.mjs'); this.fileset = await this.mod.FilesetResolver.forVisionTasks(MP + 'wasm'); }
     if (this.landmarker) this.landmarker.close();
-    const opts = delegate => ({ baseOptions: { modelAssetPath: MODEL(model), delegate }, runningMode: 'VIDEO', numPoses: 1,
+    const bytes = await fetchBytes(MODEL(model), onProgress);
+    const opts = delegate => ({ baseOptions: { modelAssetBuffer: bytes.slice(), delegate }, runningMode: 'VIDEO', numPoses: 1,
       minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
     try { this.landmarker = await this.mod.PoseLandmarker.createFromOptions(this.fileset, opts('GPU')); }
     catch (e) { this.landmarker = await this.mod.PoseLandmarker.createFromOptions(this.fileset, opts('CPU')); }

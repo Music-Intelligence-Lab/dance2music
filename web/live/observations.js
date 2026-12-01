@@ -1,3 +1,11 @@
+import { KNOBS } from '../experiments/spectral-bass/spectral.js';
+
+const spectralColumns = {
+  classic: ['hands_height', 'hands_span', 'bright', 'peak', 'lean', 'stretch', 'energy', 'speed'],
+  routed: KNOBS.map(([id]) => id),
+};
+for (const columns of Object.values(spectralColumns)) columns.push('centroid_hz', 'note', 'strokes');
+
 // Portable raw observations, independent of the display's smoothing/retention.
 const finite = x => Number.isFinite(x) ? x : null;
 const xyz = p => [finite(p?.x), finite(p?.y), finite(p?.z)];
@@ -45,6 +53,7 @@ export function handDisplayState(hands, startMs) {
 export class Observations {
   constructor(startMs, metadata = {}) {
     this.startMs = startMs; this.count = 0; this.lastMs = -Infinity;
+    this.spectralRows = new Map();
     this.chunks = []; this.lines = []; this.characters = 0; this.configurations = [];
     this.lastConfiguration = ''; this.lastMediaTime = null; this.lastSource = null; this.segment = 0;
     this.manifest = { schema: 'dance2music.recording', schema_version: 1,
@@ -64,8 +73,23 @@ export class Observations {
       this.configurations.push({ timestamp_s: Math.max(0, (nowMs - this.startMs) / 1000),
         settings: copyJSON(value) });
       this.lastConfiguration = encoded;
+      const version = value?.spectral_bass?.version;
+      if (spectralColumns[version] && !this.spectralRows.has(version))
+        this.spectralRows.set(version, ['t,' + spectralColumns[version].join(',') + '\n']);
     }
     return this.configurations.length - 1;
+  }
+
+  spectralNote(version, note, direction, nowMs) {
+    this.manifest.spectral_note_changes ??= [];
+    this.manifest.spectral_note_changes.push({ version, note, direction, timestamp_s: (nowMs - this.startMs) / 1000 });
+  }
+
+  spectralFiles() {
+    return Array.from(this.spectralRows, ([version, rows]) => ({
+      key: 'spectral_bass_' + version, name: 'spectral-bass-' + version + '.csv',
+      blob: new Blob([rows.join('')], { type: 'text/csv' }),
+    }));
   }
 
   append({ nowMs, mediaTime, captureTime, expectedDisplayTime, presentedFrames, configuration, ...data }) {
@@ -81,6 +105,11 @@ export class Observations {
       expected_display_timestamp_s: Number.isFinite(expectedDisplayTime) ? (expectedDisplayTime - this.startMs) / 1000 : null,
       presented_frames: finite(presentedFrames), source_segment: this.segment,
       source_discontinuity: discontinuity, configuration_index: this.configuration(configuration, nowMs), ...data };
+    const spectral = data.analysis?.spectral_bass;
+    if (spectral) {
+      const values = [row.timestamp_s, ...spectralColumns[spectral.version].map(key => spectral[key])];
+      this.spectralRows.get(spectral.version).push(values.map(v => typeof v === 'number' ? v.toFixed(3) : v).join(',') + '\n');
+    }
     const line = JSON.stringify(row, (_, x) => typeof x === 'number' ? finite(x) : x) + '\n';
     this.lines.push(line); this.characters += line.length;
     if (this.characters >= 256 * 1024) this.flush();

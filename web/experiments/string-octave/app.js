@@ -55,9 +55,31 @@ function rearrange() {
 
 // ── transport: the audio clock leads, the video follows ──
 const currentTime = () => (A.live ? A.live.an ? A.live.an.dur : 0 : A.playing && A.player && A.player.time() != null ? Math.min(A.score.dur, A.player.time()) : video.currentTime);
+// The sound has to be switched on from a click or a key press, and a browser forgets the click after a few seconds:
+// primeAudio() is called at once when a source is chosen or Play is pressed, before anything is downloaded.
+function primeAudio() {
+  if (!A.ctx) A.ctx = new AudioContext({ latencyHint: 'interactive' });
+  if (A.ctx.state !== 'running') A.ctx.resume().catch(() => {});
+}
+// … and if the browser still holds the sound back (no click yet, or it wants a fresh one), the page goes on without
+// waiting and says so, until the next click or key press anywhere switches it on.
+let soundAsked = false;
+async function soundOn() {
+  primeAudio(); const ctx = A.ctx;
+  if (ctx.state === 'running') return true;
+  await new Promise(done => { const tick = () => { if (ctx.state === 'running') finish(); }, finish = () => { ctx.removeEventListener('statechange', tick); clearTimeout(timer); done(); }, timer = setTimeout(finish, 1200);
+    ctx.addEventListener('statechange', tick); });
+  if (ctx.state === 'running') return true;
+  $('soundOff').hidden = false;
+  if (!soundAsked) { soundAsked = true;
+    const wake = () => { ctx.resume().then(() => { if (ctx.state === 'running') { $('soundOff').hidden = true; soundAsked = false; document.removeEventListener('pointerdown', wake, true); document.removeEventListener('keydown', wake, true); } }).catch(() => {}); };
+    document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true); }
+  return false;
+}
 async function ensureAudio() {
-  if (!A.ctx) { A.ctx = new AudioContext({ latencyHint: 'interactive' }); await A.samples.init(); A.player = new Player(A.ctx, A.samples, pageMix()); }
-  if (A.ctx.state !== 'running') await A.ctx.resume();
+  primeAudio();
+  if (!A.player) { await A.samples.init(); A.player = new Player(A.ctx, A.samples, pageMix()); }
+  await soundOn();
   if (A.live) { const all = A.samples.all(A.params), miss = all.filter(e => !A.samples.ready || !A.samples.get(A.ctx, e));
     if (miss.length) { await A.samples.load(A.ctx, all, (d, n) => status(`loading the strings ${d}/${n}`)); status(''); } return; }
   const need = A.samples.needed(A.score).filter(e => !A.samples.ready || !A.samples.get(A.ctx, e));
@@ -85,7 +107,7 @@ function pause() {
   if (A.player) A.player.stop(); A.midi.stop(); video.pause(); video.playbackRate = 1;
 }
 function seek(t) {
-  if (A.live) return;
+  if (A.live || !A.score) return;
   t = Math.max(0, Math.min((A.score ? A.score.dur : 0) - 0.05, t)); video.currentTime = t;
   if (A.playing) startAudio(t); else draw();
 }
@@ -118,9 +140,12 @@ async function openCamera() {
 async function startLive(kind, file) {
   stopLive(false); A.playing = false; if (A.player) A.player.stop(); A.midi.stop(); video.pause();
   const mine = ++starting; let stage = 'model';
+  primeAudio();                                                  // now, while the browser still counts the click that brought us here
+  const mb = x => (x / 1e6).toFixed(0), progress = what => (got, total) => { if (mine === starting) status(`loading ${what}: ${mb(got)}${total ? ' of ' + mb(total) : ''} MB (first visit only)`); };
   try {
-    status('loading the pose model…'); await livePose.load(query.get('model') || CONFIG.model);
-    livePose.wantHands = wantHands(); if (livePose.wantHands) { status('loading the hand model…'); await livePose.loadHands(); }
+    status('loading the body tracker…'); await livePose.load(query.get('model') || CONFIG.model, progress('the body tracker'));
+    livePose.wantHands = wantHands(); if (livePose.wantHands) { status('loading the hand reader…'); await livePose.loadHands(progress('the hand reader')); }
+    if (mine !== starting) return;
     A.clip = kind === 'camera' ? 'camera' : file.name.replace(/\.[^.]+$/, ''); A.fromFile = true;
     A.analysis = null; A.score = null;
     A.live = { kind, an: null, arr: null, pose: { name: A.clip, t: [], image: [], world: [], hands: [], width: 0, height: 0, duration: 0 }, t0: null, last: -1, fps: 0 };
@@ -233,8 +258,8 @@ function loop() {
 // seek by clicking or dragging on the timeline
 { const cv = $('timeline'); let drag = false;
   const at = e => { const r = cv.getBoundingClientRect(), [a, b] = viewRange(currentTime()); return a + (e.clientX - r.left) / r.width * (b - a); };
-  cv.addEventListener('pointerdown', e => { drag = true; cv.setPointerCapture(e.pointerId); seek(at(e)); });
-  cv.addEventListener('pointermove', e => { if (drag && !A.zoom) seek(at(e)); });
+  cv.addEventListener('pointerdown', e => { if (!A.score) return; drag = true; cv.setPointerCapture(e.pointerId); seek(at(e)); });
+  cv.addEventListener('pointermove', e => { if (drag && !A.zoom && A.score) seek(at(e)); });
   cv.addEventListener('pointerup', () => { drag = false; }); }
 
 function drawStats() {
