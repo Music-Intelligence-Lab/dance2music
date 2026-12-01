@@ -353,7 +353,7 @@ export function Arranger(a, params = {}) {
     const k = tau => 1 - Math.exp(-dt / tau);
     // onstage: seen, and not up at the camera. A tracking dropout shorter than a second is not an exit
     if (S.seen[i] > 0) lastSeen = t;
-    const nearNow = S.near[i] > (wasPresent ? P.nearMax * 1.25 : P.nearMax);
+    const nearNow = !songMode && S.near[i] > (wasPresent ? P.nearMax * 1.25 : P.nearMax);      // (sung lines need only the hands: a performer may stand close)
     const present = t - lastSeen < 1.0 && !nearNow && lastSeen > -1e8;
     const tracked = S.seen[i] > 0;
     on += k(present ? 0.8 : 1.2) * ((present ? 1 : 0) - on);

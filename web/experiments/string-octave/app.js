@@ -102,21 +102,40 @@ document.addEventListener('keydown', e => {
 // one frame at a time (Analyzer.push → Arranger.step); what sounds is what the body did a frame ago ──
 const CAMERA = '__camera', FILE = '__file', livePose = new LivePose();
 const wantHands = () => A.params.mode === 'song' && A.params.sngGate === 'fist';      // only then are the hands read (it costs frame rate)
+// the default camera; if that one cannot be read (in use, a virtual camera that is off, a phone out of reach) the others in turn
+const CAM_WHY = { NotAllowedError: 'the browser or the system did not allow it. Click the camera icon in the address bar; on a Mac also check System Settings → Privacy & Security → Camera',
+  SecurityError: 'this page is not allowed to use one (it must be served over https or from localhost)', NotFoundError: 'no camera was found',
+  NotReadableError: 'it is in use by another app, or switched off', AbortError: 'it stopped before the first picture', OverconstrainedError: 'it cannot give a picture this page can use' };
+async function openCamera() {
+  if (!navigator.mediaDevices) throw Object.assign(new Error('no camera access'), { name: 'SecurityError' });
+  const want = id => navigator.mediaDevices.getUserMedia({ audio: false, video: { ...(id ? { deviceId: { exact: id } } : {}), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
+  try { return await want(); } catch (e) {
+    if (e.name === 'NotAllowedError' || e.name === 'SecurityError') throw e;
+    for (const d of (await navigator.mediaDevices.enumerateDevices()).filter(x => x.kind === 'videoinput' && x.deviceId)) try { return await want(d.deviceId); } catch (e2) {}
+    throw e;
+  }
+}
 async function startLive(kind, file) {
   stopLive(false); A.playing = false; if (A.player) A.player.stop(); A.midi.stop(); video.pause();
-  const mine = ++starting;
+  const mine = ++starting; let stage = 'model';
   try {
     status('loading the pose model…'); await livePose.load(query.get('model') || CONFIG.model);
     livePose.wantHands = wantHands(); if (livePose.wantHands) { status('loading the hand model…'); await livePose.loadHands(); }
     A.clip = kind === 'camera' ? 'camera' : file.name.replace(/\.[^.]+$/, ''); A.fromFile = true;
     A.analysis = null; A.score = null;
     A.live = { kind, an: null, arr: null, pose: { name: A.clip, t: [], image: [], world: [], hands: [], width: 0, height: 0, duration: 0 }, t0: null, last: -1, fps: 0 };
-    await ensureAudio(); if (mine !== starting) return;
-    if (kind === 'camera') { A.live.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } }); video.srcObject = A.live.stream; video.removeAttribute('src'); }
+    stage = 'sound'; await ensureAudio(); if (mine !== starting) return;
+    stage = 'source';
+    if (kind === 'camera') { status('opening the camera…'); const stream = await openCamera(); if (mine !== starting || !A.live) { stream.getTracks().forEach(t => t.stop()); return; } A.live.stream = stream; video.srcObject = stream; video.removeAttribute('src'); }
     else { video.srcObject = null; if (A.fileURL) URL.revokeObjectURL(A.fileURL); A.fileURL = URL.createObjectURL(file); video.src = A.fileURL; video.currentTime = 0; }
     video.playbackRate = 1; await video.play();
-  } catch (e) { A.live = null; status(kind === 'camera' ? 'the camera could not be opened' : 'that video could not be played: ' + e.message); return; }
-  status(''); $('play').textContent = 'Stop'; $('play').classList.add('on'); $('judge').innerHTML = ''; $('stats').innerHTML = '<div><b>live</b><span>the score is being written as the body moves; stop to see it judged and to save it</span></div>'; seqN = -1;
+  } catch (e) {
+    if (mine !== starting) return;                              // another source was chosen meanwhile
+    const why = (e && (e.message || e.name)) || String(e); if (A.live && A.live.stream) A.live.stream.getTracks().forEach(t => t.stop()); A.live = null; console.error('live source:', stage, e);
+    status(stage === 'model' ? 'the tracking model could not be loaded (is the network there?): ' + why : stage === 'sound' ? 'the sound could not be started: ' + why
+      : kind === 'camera' ? 'the camera could not be opened: ' + (CAM_WHY[e && e.name] || why) : 'that video could not be played: ' + why); return; }
+  status(''); $('play').textContent = 'Stop'; $('play').classList.add('on'); $('judge').innerHTML = ''; $('stats').innerHTML = '<div><b>live</b><span>the score is being written as the body moves; stop to see it judged and to save it</span></div>'
+    + (kind === 'camera' ? `<div><b>camera</b><span>${(A.live.stream.getVideoTracks()[0] || {}).label || 'unnamed'}</span></div>` : ''); seqN = -1;
   const L = A.live, next = () => { if (A.live !== L) return; if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onFrame); else requestAnimationFrame(() => onFrame(performance.now(), null)); };
   const onFrame = (now, meta) => {
     if (A.live !== L) return;
@@ -284,7 +303,7 @@ function setParam(k, v) {
 }
 function buildParams() {
   // Song mode has its own controls; the harmony's are hidden then (and the other way round)
-  const song = A.params.mode === 'song', SONG_G = ['Song', 'Bow', 'Expression'], SHARED = ['mode', 'key', 'dynSrc', 'dynLo', 'dynHi', 'nienteS', 'nearMax'];
+  const song = A.params.mode === 'song', SONG_G = ['Song', 'Bow', 'Expression'], SHARED = ['mode', 'key', 'dynSrc', 'dynLo', 'dynHi', 'nienteS'];
   const groups = {}; for (const m of PARAM_META) if (song ? SONG_G.includes(m[5]) || SHARED.includes(m[0]) : !SONG_G.includes(m[5])) (groups[m[5]] = groups[m[5]] || []).push(m);
   const hints = { Harmony: 'shape → chord', Voicing: 'space → spread', Dynamics: 'effort → loudness', Tremolo: 'sudden → bow', 'Arm line': 'arms → violins', 'Leg line': 'legs → cellos', 'Steps and accents': 'pizzicato', Harp: 'circles, turns', Song: 'hands → sung lines', Bow: 'open hand, fist, rest', Expression: 'loudness, vibrato' };
   const open = load('open', { Harmony: true, 'Arm line': true, Song: true, Bow: true, Expression: true });
