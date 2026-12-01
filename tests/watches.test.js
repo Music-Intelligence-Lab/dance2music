@@ -152,4 +152,25 @@ export async function watchTests(options, unpack, passed) {
   equal(retried.manifest.watches.device_count, 1, 'actual device count');
   devices.forEach(d => watches.disconnect(d.id));
   passed.push('watch recording boundaries, successive/partial sessions, gaps, pending microphone, recovery and checksums');
+
+  await watches.reconnect('0');
+  const retiredNotification = watches.devices.get('0').notification;
+  watches.setKit('m5sticks3');
+  const stick = mockDevice('stick-left-arm', '00', 0);
+  watches.bluetooth.requestDevice = async () => stick;
+  await watches.connect();
+  await recorder.start({ ...options, watches });
+  const moving = packet();
+  [12, -5, -32].forEach((v, i) => moving.setFloat32((3 + i) * 4, v, true));
+  retiredNotification({ target: { value: packet() } });
+  stick.emit(moving);
+  await wait(160);
+  const take = await unpack(await recorder.stop());
+  const metadata = JSON.parse(new TextDecoder().decode(take.files['metadata.json']));
+  equal([take.manifest.watches.sensor_kit, metadata.sensor_kit], ['m5sticks3', 'm5sticks3'], 'kit recorded in both metadata files');
+  const lines = new TextDecoder().decode(take.files['imu_data.csv']).trim().split('\n');
+  equal(lines.length, 2, 'late packet from the previous kit excluded from the take');
+  equal(lines[1].split(',').slice(2, 9).map(Number), [0, 1, -2, 3, -12, -5, 32], 'StickS3 CSV limb and signed canonical axes');
+  watches.dispose();
+  passed.push('StickS3 take metadata, signed acceleration and gyro CSV, late watch notification excluded');
 }

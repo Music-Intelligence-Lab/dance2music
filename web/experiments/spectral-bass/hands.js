@@ -25,10 +25,34 @@ export function openness(L) {
   return { r, open: Math.min(1, Math.max(0, Math.log(r / HO.rFist) / Math.log(HO.rOpen / HO.rFist))) };
 }
 
-export class Hands {
+// Apply one attempted recognition. A skipped alternating wrist keeps its state.
+export class HandOpenness {
   constructor() {
+    this.h = Object.fromEntries(['left', 'right'].map(side =>
+      [side, { open: 1, seen: false, last: -Infinity, lm: null }]));
+  }
+  observe(side, landmarks, t) {
+    const h = this.h[side];
+    if (landmarks?.length === 21) {
+      const { open, r } = openness(landmarks);
+      const dt = Math.max(0.033, Math.min(0.3, t - (h.tPrev ?? t)));
+      h.open += (1 - Math.exp(-dt / HO.tau)) * (open - h.open);
+      h.tPrev = t; h.ratio = r; h.last = t; h.seen = true;
+    } else if (t - h.last > HO.holdS) {
+      h.seen = false; h.lm = null;
+      h.open += (1 - Math.exp(-0.033 / HO.release)) * (1 - h.open);
+    }
+  }
+  sources() {
+    const { left, right } = this.h;
+    return { openL: left.open, openR: right.open, openMax: Math.max(left.open, right.open) };
+  }
+}
+
+export class Hands extends HandOpenness {
+  constructor() {
+    super();
     this.lm = null; this.n = 0; this.tLast = 0;
-    this.h = { left: { open: 1, seen: false, last: -1e9, lm: null }, right: { open: 1, seen: false, last: -1e9, lm: null } };
     this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = HO.crop; this.g = this.cv.getContext('2d');
   }
   async load(vision) {
@@ -51,15 +75,13 @@ export class Hands {
         const r = this.lm.detectForVideo(this.cv, ts);
         const lmk = r.landmarks && r.landmarks[0], wl = r.worldLandmarks && r.worldLandmarks[0];
         if (lmk) {
-          const { open, r: ratio } = openness(wl || lmk), dt = Math.min(0.3, t - (H.tPrev ?? t)); H.tPrev = t;
-          H.open += (1 - Math.exp(-Math.max(dt, 0.033) / HO.tau)) * (open - H.open); H.ratio = ratio;
-          H.seen = true; H.last = t; H.lm = lmk.map(p => [box[0] + p.x * box[2], box[1] + p.y * box[3]]);
+          this.observe(side, wl || lmk, t);
+          H.lm = lmk.map(p => [box[0] + p.x * box[2], box[1] + p.y * box[3]]);
           return;
         }
       }
     }
-    // not seen: hold, then glide to open
-    if (t - H.last > HO.holdS) { H.seen = false; H.lm = null; H.open += (1 - Math.exp(-0.033 / HO.release)) * (1 - H.open); }
+    this.observe(side, null, t);
   }
   crop(video, [x, y, w, h]) {
     const g = this.g, S = HO.crop, W = video.videoWidth, Hh = video.videoHeight;
@@ -67,5 +89,4 @@ export class Hands {
     const sx = Math.max(0, x), sy = Math.max(0, y), ex = Math.min(W, x + w), ey = Math.min(Hh, y + h);
     if (ex > sx && ey > sy) g.drawImage(video, sx, sy, ex - sx, ey - sy, (sx - x) / w * S, (sy - y) / h * S, (ex - sx) / w * S, (ey - sy) / h * S);
   }
-  sources() { const L = this.h.left, R = this.h.right; return { openL: L.open, openR: R.open, openMax: Math.max(L.open, R.open) }; }
 }

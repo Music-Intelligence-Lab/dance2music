@@ -18,17 +18,17 @@ import zipfile
 from pathlib import Path
 
 from live_ui_helpers import open_live_sections
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Browser, Page, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *_args):
+    def log_message(self, *_args: object) -> None:
         pass
 
 
-def check_zip(blob, zones_root):
+def check_zip(blob: bytes, zones_root: Path | None) -> None:
     with zipfile.ZipFile(io.BytesIO(blob)) as archive:
         assert archive.testzip() is None
         manifest = json.loads(archive.read('manifest.json'))
@@ -40,7 +40,7 @@ def check_zip(blob, zones_root):
             assert hashlib.sha256(content).hexdigest() == artifact['sha256']
         rows = [json.loads(line) for line in archive.read('observations.jsonl').splitlines()]
     assert len(rows) == manifest['observation_count'] == 240
-    assert all(b['timestamp_s'] > a['timestamp_s'] for a, b in zip(rows, rows[1:]))
+    assert all(b['timestamp_s'] > a['timestamp_s'] for a, b in zip(rows, rows[1:], strict=False))
     for row in rows:
         assert len(row['pose']['image_landmarks']) == len(row['pose']['world_landmarks']) == 33
         for inference in row['hands']['inferences']:
@@ -58,7 +58,7 @@ def check_zip(blob, zones_root):
                            env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
 
 
-def check_live_controls(page, origin):
+def check_live_controls(page: Page, origin: str) -> None:
     page.route('**/vision_bundle.mjs',
                lambda route: route.fulfill(body=(ROOT / 'tests/vision-fixture.js').read_text(),
                                            content_type='text/javascript',
@@ -71,6 +71,7 @@ def check_live_controls(page, origin):
     page.wait_for_function("document.querySelector('#go').textContent === 'Stop'")
     page.locator('#rec').click()
     page.wait_for_function("document.querySelector('#rec').textContent === 'Stop recording'")
+    assert page.locator('#sensorKit').is_disabled()
     assert page.locator('#recMic').is_disabled()
     assert page.locator('#recWhat').is_disabled()
     page.wait_for_timeout(400)
@@ -88,14 +89,26 @@ def check_live_controls(page, origin):
     page.wait_for_timeout(700)
     page.locator('#mirror').select_option('0')
     page.locator('#model').select_option('heavy')
+    # Hold the ZIP worker to check the selector for the full finalization interval.
+    page.evaluate("""() => {
+        const post = Worker.prototype.postMessage;
+        Worker.prototype.postMessage = function(...args) {
+            Worker.prototype.postMessage = post;
+            window.finishZip = () => post.apply(this, args);
+        };
+    }""")
     # Stop while the replacement pose model is still loading.
     with page.expect_download() as download:
         page.locator('#rec').click()
+        page.wait_for_function("typeof window.finishZip === 'function'")
+        assert page.locator('#sensorKit').is_disabled()
+        page.evaluate('window.finishZip()')
     bundle = Path(download.value.path()).read_bytes()
     with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
         manifest = json.loads(archive.read('manifest.json'))
         rows = [json.loads(line) for line in archive.read('observations.jsonl').splitlines()]
         assert manifest['microphone']['outcome'] == 'disabled'
+        assert manifest['watches']['sensor_kit'] == 'watches'
         assert 'microphone' not in manifest['artifacts']
         assert len(archive.namelist()) == 7
         for artifact in manifest['artifacts'].values():
@@ -115,10 +128,11 @@ def check_live_controls(page, origin):
     page.wait_for_function("document.querySelector('#go').textContent === 'Start'")
     assert page.locator('#recMsg a[download]').count() == 1
     assert not page.locator('#recMic').is_disabled()
+    assert page.locator('#sensorKit').is_enabled()
     print('PASS live controls: record, hand/mirror changes, stop during model load, ZIP download')
 
 
-def check_microphone_controls(page, origin):
+def check_microphone_controls(page: Page, origin: str) -> None:
     # Chrome does not expose AudioSession; enforce Safari's category restriction
     # while keeping native browser microphone/MediaRecorder/ZIP behavior.
     page.add_init_script("""{
@@ -198,10 +212,12 @@ def check_microphone_controls(page, origin):
         page.wait_for_function("document.querySelector('#rec').textContent === 'Cancel recording'")
         assert 'Allow microphone access' in page.locator('#recMsg').inner_text()
         assert page.locator('#recMic').is_disabled()
+        assert page.locator('#sensorKit').is_disabled()
         page.locator('#go' if cancel_app else '#rec').click()
         if cancel_app:
             page.wait_for_function("document.querySelector('#go').textContent === 'Start'")
         assert not page.locator('#recMic').is_disabled()
+        assert page.locator('#sensorKit').is_enabled()
         assert 'Recording cancelled' in page.locator('#recMsg').inner_text()
         assert page.evaluate('navigator.audioSession.type') == 'playback'
         page.evaluate("""async () => {
@@ -220,7 +236,7 @@ def check_microphone_controls(page, origin):
     print('PASS microphone controls: default-off reload, native microphone capture, locked selection, repeated sound-only take, interruption/denial notices and pending cancellation')
 
 
-def check_watch_recovery_controls(browser, origin):
+def check_watch_recovery_controls(browser: Browser, origin: str) -> None:
     page = browser.new_page()
     page.add_init_script('''{
         const bluetooth = new EventTarget();
@@ -253,7 +269,7 @@ def check_watch_recovery_controls(browser, origin):
         page.close()
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('--zones-root', type=Path)
     parser.add_argument('--watch-fixtures-dir', type=Path)

@@ -38,3 +38,7 @@ web/live/vendor/
 # Self-contained Mac launcher builds and signing artifacts.
 .packaging/
 *.dmg
+
+# Graphify's local extraction cache and automatic daily backups.
+/graphify-out/cache/
+/graphify-out/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/

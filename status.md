@@ -19,6 +19,57 @@
   and this branch 46 in 40 s. Scores of full-body clips change only in the
   seconds where the dancer stands at the camera.
 - Not checked: a person at a real laptop camera after the change.
+## 2026-11-30 - M5StickS3 sensor kit in Live
+
+- Implemented locally on `main`. **Motion sensors → Sensor kit** defaults to
+  Watches and remembers the selected kit. Each device requires one chooser
+  confirmation to enroll its browser ID. Both kits share the same four limb
+  assignments. Switching between takes releases devices and clears plot history.
+- New recordings identify the selected kit in the manifest and IMU metadata.
+  Verified CRCs, SHA-256 checksums, schema version, CSV columns and sample counts
+  on both the earlier 1,290-sample recording and the new 1,336-sample take.
+- Four physical M5StickS3 units streamed simultaneously through the new
+  selector at 43.4–44.2 Hz. All synchronized and produced nonzero gyro data.
+  The take contained 357 left-arm, 358 right-arm, 263 left-leg and 358 right-leg
+  samples. The left leg disconnected and reconnected during capture. Chrome
+  released all four devices at the end.
+- Chrome tests passed for first pairing, reload, identical names, cross-kit
+  rejection, switching during a chooser or reconnect, retired notifications,
+  gyro signs in plots and CSV, T-Watch zero gyro, and recording-phase locks.
+  The recording, layout, plot and Spectral Bass suites and all 158 Node tests
+  passed. Mypy passed on the four edited Python test files. Ruff reported 52
+  existing line-length findings on untouched lines and none on edited lines.
+  Refreshed the local AST graph. All planned acceptance checks are complete.
+
+## 2026-11-30 - Spectral Bass in Live
+
+- Implemented locally on `main`. **Sound & music → Mode → Spectral Bass** starts
+  in Classic and remembers the last version. Classic uses the original fixed
+  gain and resonance. Routed offers eleven assignable controls and uses Live’s
+  hand recognizer for logarithmic 3D openness. Both use the shared Movement
+  Dictionary, upright calibration, D Dorian strokes and optional 92 BPM groove.
+- Mode and version changes retain the capture, scene and recording. The synth
+  feeds the movement mix, bass fader, master and recorder. The ZIP includes a
+  recording-relative CSV for each version used, played note changes, settings,
+  and the spectrum and stroke overlay in video.
+- Classic response comparison against `041d3d3` matched all 48 partials,
+  fixed gain and smoothing targets on 360 identical synthetic frames. Mapping
+  and parameter dispatch took 0.128 ms at p95 against a 5 ms processing budget.
+  All 158 Node tests and 91 Live/MIDI Python tests passed. Chrome recording,
+  scene, Floor Piano and layout suites passed, along with Ruff and mypy for the
+  new browser test. The standalone Routed page also passed a real-model file
+  playback and Stop check with its own recording tap. Refreshed the local code graph.
+- The mixed Chrome take retained one camera track and scene across Classic,
+  Routed and the return to chords. It included 149 pose frames, both CSVs, hand
+  observations and 1,484 samples from four simulated watches. Decoded audio
+  measured −7.9 dBFS RMS after the Classic step and −16.6 dBFS after the Routed step. Inspection of the
+  encoded video showed the E2 upstroke, C2 downstroke, spectrum and Floor Piano.
+  File playback, piano-only muting, saved routing, hand loss and Stop with a
+  pending stroke also passed. Local test artifacts are in `output/spectral-bass/`.
+- A physical camera supplied 53 frames with no performer in view. A separate
+  full-body reference video produced 82 recorded poses in 82 frames and 44 hand
+  detections with the real offline models. An in-person performance and
+  subjective listening review remain open.
 
 ## 2026-11-25 - String Octave: Song versions (no harmony)
 
@@ -41,6 +92,11 @@
   the page's own sound for the sung lines.
 - Outstanding: graphify is not installed on this machine, so the code graph was
   not refreshed.
+
+## 2026-11-30 - Local Chrome testing
+
+- Started the live app for Chrome and verified that `http://127.0.0.1:5092/live/` returned HTTP 200.
+- Stopped the server on request and confirmed port 5092 had no listener.
 
 ## 2026-11-25 — Smaller saved performance videos
 

@@ -124,7 +124,7 @@
   <div id="hint">Choose a camera or video, then press Start.<br>Keep your whole body in view.</div>
 </div>
 <details id="watchPlots" aria-labelledby="watchPlotsTitle" open hidden>
-  <summary id="watchPlotsTitle"><span data-icon="movement"></span>Live watch graphs</summary>
+  <summary id="watchPlotsTitle"><span data-icon="movement"></span>Live sensor graphs</summary>
   <div class="watch-plot-controls">
       <label>Signal <select id="watchSignal">
         <option value="acceleration">Acceleration XYZ</option>
@@ -162,30 +162,31 @@
   <div class="status mic-status" id="micMsg" role="status" hidden></div>
   <div id="sectionAlerts" role="status" aria-label="Control warnings"></div>
 </div>
-<details id="watchesSection" class="control-section" open><summary><span data-icon="watch"></span><span>Watches</span><span class="section-warning" hidden>Needs attention</span></summary>
+<details id="watchesSection" class="control-section" open><summary><span data-icon="watch"></span><span>Motion sensors</span><span class="section-warning" hidden>Needs attention</span></summary>
 <div class="section-body">
+  <label><span id="sensorKitLabel">Sensor kit</span> <select id="sensorKit" aria-labelledby="sensorKitLabel"><option value="watches">Watches</option><option value="m5sticks3">M5StickS3</option></select></label>
+  <p id="pairingHint" class="note">For first pairing, power only the selected kit. Both kits use the same Bluetooth names.</p>
   <button id="watchConnect">Connect watch</button>
   <div id="watchProgress" class="status" role="status"></div>
   <div id="watchStatus" class="status" role="status"></div>
-  <label>Arms pair <select id="watchArms" aria-label="Arms watch pair"></select></label>
-  <label>Legs pair <select id="watchLegs" aria-label="Legs watch pair"></select></label>
-  <label class="mic-option"><input type="checkbox" id="watchAuto" checked>Automatically connect paired watches</label>
+  <label>Arms pair <select id="watchArms"></select></label>
+  <label>Legs pair <select id="watchLegs"></select></label>
+  <label class="mic-option"><input type="checkbox" id="watchAuto" checked>Automatically connect paired devices</label>
   <div id="watchAutoStatus" class="status"></div>
   <details id="watchHelp" class="note help">
-    <summary>Help · watches missing from the chooser?</summary>
-    <p>Connect watch automatically shows devices whose names start with <b>M5StickC-IMU-</b>. Select your watch:
+    <summary>Help · devices missing from the chooser?</summary>
+    <p>Choose the Bluetooth name matching the pair and side of your device:
       <b>M5StickC-IMU-00-L/R</b> or <b>M5StickC-IMU-01-L/R</b> (or your assigned pairs).</p>
-    <p>If the chooser stays empty, <b>fully quit Chrome (⌘Q on Mac)</b>, then reopen this page and try Connect watch again.
+    <p>If the chooser stays empty, <b>fully quit Chrome (⌘Q on Mac)</b>, then reopen this page and try again.
       Closing a tab or window is not enough. Try this even when Chrome already has Bluetooth permission.</p>
     <p>Wait a few seconds for names starting with <b>M5StickC-IMU-</b>.
       On a Mac, allow Google Chrome in <b>System Settings → Privacy &amp; Security → Bluetooth</b>,
-      then fully quit and reopen Chrome. Disconnect watches from other apps, phones, or browser tabs before retrying.</p>
+      then fully quit and reopen Chrome. Disconnect sensors from other apps, phones, or browser tabs before retrying.</p>
   </details>
   <div id="watchDevices"></div>
-  <details class="help"><summary>Help · pairing & reconnecting</summary><p class="note">Chrome selects one watch at a time. After Pair, choose Connect next watch to add another.
-    You can use fewer than four watches. Automatic connection restores approved watches when supported by the browser.
-    Disconnect pauses that watch until Reconnect or the next page load. Samples are saved during recording.</p>
-    <p>If your browser cannot restore paired watches, select them again after reopening the page. Previously selected watches are hidden from the chooser.</p></details>
+  <details class="help"><summary>Help · pairing & reconnecting</summary><p class="note">Select each device once for its kit, including devices you paired before the kit selector was added.
+    You can use one to four sensors. Chrome remembers each device by its browser ID. Switching kits between takes releases the connected sensors and clears their graphs.</p>
+    <p>Disconnect pauses a device until Reconnect or the next page load. If your browser cannot restore devices, select them again after reopening the page.</p></details>
 
 </div></details>
 <details id="sceneSettings" class="control-section"><summary><span data-icon="scene"></span><span>Scene settings</span><span class="section-warning" hidden>Needs attention</span></summary>
@@ -253,7 +254,23 @@
     <option value="fingers">six chords from fingers (needs hands)</option>
     <option value="twofive">ii–V–I from pose</option>
     <option value="twofive_alt">ii–V–I, strong movement alters V</option>
-    <option value="fixed">one chord (A minor add9)</option></select></label>
+    <option value="fixed">one chord (A minor add9)</option>
+    <option value="spectral">Spectral Bass</option></select></label>
+  <div id="spectralControls" class="instrument-controls" hidden>
+    <label>Version <select id="spectralVersion"><option value="classic">Classic</option><option value="routed">Routed</option></select></label>
+    <p class="note">Raise or spread your hands to shape the bass. Stroke up or down to step through D Dorian.</p>
+    <button id="spectralCalibrate" disabled>Calibrate upright</button>
+    <div id="spectralCalibration" class="status" role="status"></div>
+    <label>Stroke needs <select id="spectralThreshold"><option value="3">Light flick</option><option value="4.5" selected>Clear stroke</option><option value="6">Strong stroke</option></select></label>
+    <label>Groove <select id="spectralGroove"><option value="on">92 BPM · drums and open fifth</option><option value="off">Bass alone</option></select></label>
+    <label>Notes land <select id="spectralTiming"><option value="eighth">Next eighth with groove</option><option value="now">Immediately</option></select></label>
+    <div id="spectralRouted" hidden>
+      <p class="note">Turn on Hands → Tracking for hand-controlled volume.</p>
+      <label>LFO moves <select id="spectralTarget"><option value="peak">Peak position</option><option value="bright">Brightness</option><option value="tremolo">Volume (tremolo)</option><option value="vibrato">Pitch (vibrato)</option></select></label>
+      <details class="help"><summary>Knob routing</summary><div id="spectralKnobs"></div>
+        <button id="spectralReset">Reset routing</button></details>
+    </div>
+  </div>
   <div class="rules" id="rules"></div>
   <div id="instrumentControls" class="instrument-controls" hidden>
     <label>Root control <select id="rootMode"><option value="interval">relative intervals</option>

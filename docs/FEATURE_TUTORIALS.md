@@ -2,6 +2,8 @@
 
 The browser translation is now available locally:
 
+- [Pair watches or M5StickS3 units in Live](#pair-watches-or-m5sticks3-units-in-live)
+- [Play Spectral Bass in Live](#play-spectral-bass-in-live)
 - [Play the instrument in JavaScript](#play-anthonys-instrument-in-the-browser)
 - [Save a smaller performance recording](#save-a-smaller-performance-recording)
 - [Use the iPhone camera and sound with --phone](#iphone-camera-and-sound)
@@ -18,6 +20,50 @@ Start here for the current native Python instrument:
 - [Play one note in Ableton](#play-one-root-note-in-ableton)
 - [Safari website MIDI through your Mac's IAC ports](#safari-on-macos-iac-midi)
 - [Run on macOS](#native-instrument-on-macos)
+
+## Pair watches or M5StickS3 units in Live
+
+1. Run `python live.py` and open **Motion sensors → Sensor kit** in Chrome.
+   Choose **Watches** (the default) or **M5StickS3**. For first pairing,
+   power only that kit. Both kits broadcast the same four names.
+2. Click **Connect watch** or **Connect M5StickS3**. Pick the Bluetooth name
+   ending in the pair and side printed on the device. By default, `00-L/R`
+   are the left and right arms, and `01-L/R` are the legs. Repeat for each
+   device you want to use. Confirm previously authorized devices this way once.
+3. Watch each limb reach **streaming**. Under **Live sensor graphs**, select
+   **Gyroscope XYZ** and rotate a StickS3 to see angular velocity in °/s.
+   For T-Watches, choose **Acceleration XYZ** to see motion. Their gyro reads zero.
+4. Press **Start**, then **Record** for a take. After the ZIP is ready you can
+   switch kits. Live releases the old connections, clears the plots, and
+   reconnects the selected kit when automatic connection is enabled. Use the
+   same Chrome profile and page address next time to restore your selection.
+
+## Play Spectral Bass in Live
+
+1. Run `python live.py` and open Live. Choose a camera or video, press **Start**,
+   and select **Sound & music → Mode → Spectral Bass**. You can change mode or
+   version during a take. Each entry starts the bass at D2.
+2. **Classic** opens on first use. Press **Calibrate upright** and stand upright
+   for the three-second count. Raise your hands to brighten the bass, spread
+   them to move its resonance, lean sideways to change the harmonics, curve
+   your spine to stretch them, and move faster for roughness. Loudness stays
+   fixed at the instrument. Hand tracking can stay off.
+3. Stroke one wrist up or down to step through D Dorian. **Stroke needs**
+   adjusts sensitivity. With **Groove** on, choose **Next eighth** or
+   **Immediately**. With the groove off, strokes play immediately.
+4. In **Routed**, turn on **Hands → Tracking** for hand-controlled volume.
+   Choose **far** for a full-body view or **near** for close work. The more open
+   hand controls volume by default. A lost hand holds for one second, then
+   gradually opens. Under **Knob routing**, choose a movement for any of the
+   eleven knobs, press **⇄** to reverse it, or choose **held (slider)** to set a
+   fixed value. **LFO moves** selects the modulation target. Live remembers
+   your version and routing.
+5. Use the **bass** fader for the spectral instrument and its groove. **Master**
+   controls the full mix. To play with Floor Piano, choose **Piano + body music**
+   in the scene's Listening control. Scene objects keep their own fader.
+6. Press **Record** to include the bass in Live’s usual ZIP. A video take shows
+   the note, spectrum, and stroke arrows. Each version used gets its own CSV,
+   with times measured from the start of the same recording.
 
 ## Save a smaller performance recording
 
