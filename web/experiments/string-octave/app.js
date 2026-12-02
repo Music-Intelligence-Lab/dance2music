@@ -140,6 +140,7 @@ async function openCamera() {
 async function startLive(kind, file) {
   stopLive(false); A.playing = false; if (A.player) A.player.stop(); A.midi.stop(); video.pause();
   const mine = ++starting; let stage = 'model';
+  showFirst(false);
   primeAudio();                                                  // now, while the browser still counts the click that brought us here
   const mb = x => (x / 1e6).toFixed(0), progress = what => (got, total) => { if (mine === starting) status(`loading ${what}: ${mb(got)}${total ? ' of ' + mb(total) : ''} MB (first visit only)`); };
   try {
@@ -156,6 +157,7 @@ async function startLive(kind, file) {
     video.playbackRate = 1; await video.play();
   } catch (e) {
     if (mine !== starting) return;                              // another source was chosen meanwhile
+    if (!A.pose) showFirst(true);                      // nothing to show instead: offer the two buttons again
     const why = (e && (e.message || e.name)) || String(e); if (A.live && A.live.stream) A.live.stream.getTracks().forEach(t => t.stop()); A.live = null; console.error('live source:', stage, e);
     status(stage === 'model' ? 'the tracking model could not be loaded (is the network there?): ' + why : stage === 'sound' ? 'the sound could not be started: ' + why
       : kind === 'camera' ? 'the camera could not be opened: ' + (CAM_WHY[e && e.name] || why) : 'that video could not be played: ' + why); return; }
@@ -417,18 +419,47 @@ window.renderClip = async (name, params = {}, mix = {}, file = 'orchestra', vers
   return { stats: stats(a, s), judge: judge(a, s), seconds: buf.duration };
 };
 
+// ── a link that carries the setup: ?version=duet, and ?set=key:value,key:value for settings changed since ──
+function linkedParams() {
+  const out = {};
+  for (const pair of (query.get('set') || '').split(',')) {
+    const i = pair.indexOf(':'), k = pair.slice(0, Math.max(0, i)).trim(), x = pair.slice(i + 1).trim(), m = PARAM_META.find(q => q[0] === k);
+    if (i < 1 || !m) continue;                                   // (a name the page does not know is ignored)
+    if (Array.isArray(m[2])) { if (m[2].includes(x)) out[k] = x; }
+    else if (x !== '' && Number.isFinite(+x)) out[k] = Math.max(m[2], Math.min(m[3], +x));
+  }
+  return out;
+}
+$('share').onclick = async () => {
+  const q = new URLSearchParams(), ver = $('version').value, from = { ...DEFAULTS, ...(ver ? paramsOf(ver) : {}) };
+  if (ver) q.set('version', ver);
+  const changed = PARAM_META.map(m => m[0]).filter(k => A.params[k] !== from[k]).map(k => `${k}:${A.params[k]}`);
+  if (changed.length) q.set('set', changed.join(','));
+  const text = String(q).replace(/%3A/g, ':').replace(/%2C/g, ',');                  // (both are fine in an address, and readable)
+  const url = location.origin + location.pathname + (text ? '?' + text : ''), b = $('share'), label = b.textContent;
+  let copied = false; try { await navigator.clipboard.writeText(url); copied = true; } catch (e) {}
+  if (!copied) window.prompt('Copy this link:', url);
+  b.textContent = copied ? 'Link copied' : label; setTimeout(() => { b.textContent = label; }, 2000);
+};
+// nothing chosen yet (a visitor arriving by a link): two buttons in the picture's place, and their click is the one
+// the browser wants before it lets the sound start
+function showFirst(on) { $('first').hidden = !on; $('stage').classList.toggle('empty', on); }     // (the empty picture makes room for them)
+$('firstCam').onclick = () => { $('clip').value = CAMERA; A.source = CAMERA; startLive('camera'); };
+$('firstFile').onclick = () => $('file').click();
+
 // ── start ──
 (async () => {
-  const v0 = query.get('version') ?? load('version', 'bowed');
+  const v0 = query.get('version') ?? load('version', 'bowed'), extra = linkedParams(), custom = Object.keys(extra).length > 0;
   if (v0 && (query.has('version') || !load('params', null))) A.params = { ...DEFAULTS, ...paramsOf(v0) };
-  setVersion(v0); buildParams(); buildMix(); buildMap(); initMidi();
+  if (custom) A.params = { ...(query.has('version') ? A.params : DEFAULTS), ...extra };       // a link's own settings, on its version or on the defaults
+  setVersion(custom ? '' : v0); buildParams(); buildMix(); buildMap(); initMidi();
   let clips = []; if (CONFIG.server) try { clips = await (await fetch('/data/clips')).json(); } catch (e) {}
   $('clip').innerHTML = (clips.length ? '' : '<option value="">Choose a source…</option>') + clips.map(c => `<option>${c.name}</option>`).join('')
     + `<option value="${FILE}">Open a video…</option><option value="${CAMERA}">Camera (live)</option>`;
   $('clip').onchange = e => { A.source = e.target.value; if (e.target.value) loadClip(e.target.value); };
   $('file').onchange = e => { const f = e.target.files[0]; if (f) startLive('file', f); };
   window.addEventListener('resize', draw); requestAnimationFrame(loop);
-  if (!clips.length) { status('open a video of someone moving, or use the camera'); window.orchestraReady = true; return; }
+  if (!clips.length) { status('open a video of someone moving, or use the camera'); showFirst(true); window.orchestraReady = true; return; }
   const first = query.get('clip') || load('clip', clips[0].name);
   $('clip').value = clips.some(c => c.name === first) ? first : clips[0].name;
   A.source = $('clip').value;

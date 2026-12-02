@@ -10,6 +10,15 @@ Locally: serve `web/` (e.g. `python -m http.server -d web`) and open
 `/experiments/string-octave/`. Everything runs in the browser; a video you
 open is not uploaded anywhere. Chrome is the browser it was checked in.
 
+## Links that carry the setup
+
+`?version=duet` opens the page in a named version. `?set=key:value,key:value` adds settings on
+top of the version (or of the defaults), by the names of the Mapping tab's constants, for example
+`?version=duet&set=sngScale:minor pentatonic,sngHi1:81`. Unknown names and values are ignored and
+numbers are kept inside their slider's range. **Copy link** in the header writes such a link for
+the page as it is set now. A visitor arriving by a link sees two buttons, **Use the camera** and
+**Open a video…**; the camera or the video is always their own choice.
+
 ## What the body does
 
 | Body | Music |
