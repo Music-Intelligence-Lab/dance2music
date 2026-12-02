@@ -33,6 +33,7 @@
   the Duet's MIDI into a real DAW.
 - Outstanding: graphify is not installed on this machine, so the code graph was
   not refreshed.
+
 ## 2026-12-02 - String Octave: links that carry the setup
 
 - State: Branch experiments/string-octave-share; pushed and merged the same day
