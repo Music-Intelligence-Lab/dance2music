@@ -23,8 +23,10 @@
   #clock { font-variant-numeric: tabular-nums; color: var(--dim); min-width: 92px; }
   #status { color: var(--dim); }
   #soundOff { background: #f0a050; color: #1a1205; font-weight: 600; border-color: #f0a050; }
-  main { display: grid; grid-template-columns: minmax(220px, 34vh) minmax(0, 1fr); gap: 0; min-height: 0; overflow: hidden; }
-  #left { border-right: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  main { display: grid; grid-template-columns: var(--left, minmax(220px, 34vh)) minmax(0, 1fr); gap: 0; min-height: 0; overflow: hidden; }
+  #left { border-right: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; position: relative; }
+  #grip { position: absolute; top: 0; right: 0; width: 9px; height: 100%; cursor: col-resize; touch-action: none; border-right: 3px solid transparent; }
+  #grip:hover, #grip:active { border-right-color: #f0a050; }
   #stage { position: relative; background: #000; border-radius: 8px; overflow: hidden; }
   #stage video { display: block; width: 100%; }
   #stage canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -110,7 +112,7 @@
   <select id="zoom" aria-label="timeline zoom"><option value="0">whole clip</option><option value="60">60 s window</option><option value="30">30 s window</option><option value="15">15 s window</option></select>
 </header>
 <main>
-  <div id="left">
+  <div id="left"><div id="grip" title="Drag to make the picture bigger or smaller (double-click: back to its own size)"></div>
     <div id="stage"><video id="video" playsinline muted preload="auto"></video><canvas id="overlay"></canvas>
       <div id="first" hidden><button id="firstCam">Use the camera</button><button id="firstFile">Open a video…</button>
         <p>Stand so that your head and hands are in the picture. Nothing is uploaded.</p></div>

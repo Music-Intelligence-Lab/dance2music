@@ -1,5 +1,31 @@
 # Project Status
 
+## 2026-12-02 - String Octave: the Duet no longer cuts out; MIDI port mid-session; resizable picture
+
+- State: Branch experiments/string-octave-steady; pushed and merged the same day.
+- Problem 1 (a dancer's report, with a screenshot: "it keeps cutting, as if the
+  signal comes and goes"): the Song versions inherited the four-voice rule that
+  15 s of whole-body stillness fades everything to nothing. A performer who
+  moves only the hands counts as still, so the lines died after 15 s until a
+  larger movement. A hand also had to move faster than 0.07 to count as moving,
+  so slow gestures never started a line.
+- Problem 2: a MIDI port chosen while the camera was running reset the live
+  sender, and nothing was sent for the rest of that session.
+- Changes: whole-body stillness no longer silences the sung lines; a hand
+  counts as moving above 0.03 (measured: a resting hand reads under 0.02 in 90%
+  of frames); the live MIDI sender carries on when a port or a format is chosen
+  mid-session, and a changed control no longer replays the past over MIDI. The
+  picture's column can be dragged wider; the clock shows frames a second while
+  live and the badge says when nobody is in the picture.
+- Verification: 19 Node tests pass (one new). Simulated performer moving only
+  the hands for 90 s: sounding 17% of the time before (0% for slow gestures),
+  100% after; the six full-body dance clips keep their sounding shares and
+  phrase counts. Headless Chrome with a stand-in MIDI port chosen after the
+  camera started: notes on channels 1 and 3 within seconds, pitch bend after
+  switching format, page sound 0 with the mute ticked; the picture dragged from
+  281 to 574 px and back.
+- Not checked: by the dancer herself; MIDI into a real DAW from this page.
+
 ## 2026-12-02 - String Octave: links that carry the setup
 
 - State: Branch experiments/string-octave-share; pushed and merged the same day

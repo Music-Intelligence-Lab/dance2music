@@ -185,7 +185,7 @@ async function startLive(kind, file) {
 function newLiveArranger() {
   const L = A.live; L.arr = new Arranger(L.an, A.params);
   for (let i = 0; i < L.an.n; i++) L.arr.step(i);              // a changed control: the past is re-read in silence, the music carries on from now
-  A.score = L.arr.score; A.player.liveStart(A.score); A.midi.liveStart(A.score);
+  A.score = L.arr.score; A.player.liveStart(A.score); A.midi.liveStart(A.score, L.an.n > 0);
 }
 function rearrangeLive() {
   livePose.wantHands = wantHands(); if (livePose.wantHands && !livePose.hands) livePose.loadHands().catch(() => {});
@@ -220,7 +220,7 @@ function draw() {
   let c = null; for (const x of A.score.chords) { if (x.t <= now) c = x; else break; }
   const color = c ? DEG_COLOR[c.deg] : '#efe9df';
   drawBody($('overlay'), video, A.pose, frameAt(now), color);
-  $('clock').textContent = `${fmt(now)} / ${fmt(A.score.dur)}`;
+  $('clock').textContent = `${fmt(now)} / ${fmt(A.score.dur)}` + (A.live && A.live.fps ? ` · ${Math.round(A.live.fps)} frames a second` : '');
   if (A.score.mode === 'song') return drawSong(frameAt(now));
   const pl = A.score.places[frameAt(now)], oct = A.score.mode === 'octave', place = pl >= 0 ? (oct ? String(pl) : DEGS[pl]) : null;
   if (place !== lastPlace) { lastPlace = place; for (const d of $('map').children) d.classList.toggle('body', (oct ? d.dataset.pos : d.dataset.deg) === place); }
@@ -236,7 +236,7 @@ function drawSong(i) {
   const txt = []; for (let k = 1; k <= A.score.song.voices; k++) txt.push(on(k) ? noteName(C['pitch' + k][i]) : '·');
   $('chord').textContent = txt.join('   '); $('chord').style.color = PART_COLOR.s1;
   const hand = sd => (S['fist' + sd][i] > P.fistOn ? '✊' : '✋');
-  $('degree').textContent = P.sngGate === 'fist' && (A.analysis.hasHands || A.live) ? `her left ${hand('L')}  right ${hand('R')}` : '';
+  $('degree').textContent = A.live && !S.seen[i] ? 'nobody in the picture' : P.sngGate === 'fist' && (A.analysis.hasHands || A.live) ? `her left ${hand('L')}  right ${hand('R')}` : '';
   const near = k => { const L = A.score.song.ladders[k - 1]; let b = 0; L.forEach((m, j) => { if (Math.abs(m - C['pitch' + k][i]) < Math.abs(L[b] - C['pitch' + k][i])) b = j; }); return b; };
   const j1 = on(1) ? near(1) : -1, j2 = on(2) ? near(2) : -1;
   for (const d of $('map').children) { const j = +d.dataset.j; d.classList.toggle('here', j === j1); d.style.background = j === j1 ? PART_COLOR.s1 : ''; d.classList.toggle('body', j === j2); }
@@ -367,8 +367,11 @@ function buildMix() {
   $('mxMaster').oninput = e => { A.mix.master = +e.target.value; e.target.nextElementSibling.textContent = e.target.value; apply(); };
 }
 $('mutePage').onchange = () => { if (A.player) A.player.setMix(pageMix()); };
-$('songMidi').onchange = e => { MIDI_OPTS.song = e.target.value; if (A.score) A.midi.load(A.score, A.analysis.t); if (A.playing) A.midi.start(currentTime()); };
-$('cc1').onchange = e => { MIDI_OPTS.cc1 = e.target.value; if (A.score) A.midi.load(A.score, A.analysis.t); if (A.playing) A.midi.start(currentTime()); };
+// (while the camera or a video is being tracked, choosing a port or a format ends what was sounding over MIDI; the
+// sender then goes on from this moment)
+const midiLiveAgain = () => { if (A.live && A.score) A.midi.liveStart(A.score, true); };
+$('songMidi').onchange = e => { MIDI_OPTS.song = e.target.value; if (A.score && !A.live) A.midi.load(A.score, A.analysis.t); if (A.playing) A.midi.start(currentTime()); midiLiveAgain(); };
+$('cc1').onchange = e => { MIDI_OPTS.cc1 = e.target.value; if (A.score && !A.live) A.midi.load(A.score, A.analysis.t); if (A.playing) A.midi.start(currentTime()); };
 
 // ── tabs, slots, zoom ──
 for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => {
@@ -401,7 +404,7 @@ async function initMidi() {
     try { const ports = await A.midi.ports(), cur = $('midiPort').value;
       $('midiPort').innerHTML = '<option value="">off</option>' + ports.map(p => `<option value="${p.id}"${p.id === cur ? ' selected' : ''}>${p.name}</option>`).join(''); } catch (e) { msg('MIDI access was refused'); }
   };
-  $('midiPort').onchange = e => { A.midi.select(e.target.value); save('midiPort', e.target.selectedOptions[0]?.textContent || ''); if (A.playing) A.midi.start(currentTime()); };
+  $('midiPort').onchange = e => { A.midi.select(e.target.value); save('midiPort', e.target.selectedOptions[0]?.textContent || ''); if (A.playing) A.midi.start(currentTime()); midiLiveAgain(); };
   // the port chosen last time comes back by itself (the browser already has the permission)
   const want = load('midiPort', '');
   if (want) try { const ports = await A.midi.ports(), p = ports.find(x => x.name === want);
@@ -441,6 +444,13 @@ $('share').onclick = async () => {
   if (!copied) window.prompt('Copy this link:', url);
   b.textContent = copied ? 'Link copied' : label; setTimeout(() => { b.textContent = label; }, 2000);
 };
+// the picture's column can be dragged wider or narrower (the camera picture with it); a double click: back to its own width
+{ const grip = $('grip'), main = document.querySelector('main'); let from = null;
+  const set = w => { if (w) main.style.setProperty('--left', w + 'px'); else main.style.removeProperty('--left'); save('leftW', w || 0); window.dispatchEvent(new Event('resize')); };
+  const w0 = load('leftW', 0); if (w0) set(w0);
+  grip.addEventListener('pointerdown', e => { from = e.clientX - $('left').getBoundingClientRect().width; grip.setPointerCapture(e.pointerId); e.preventDefault(); });
+  grip.addEventListener('pointermove', e => { if (from !== null) set(Math.round(Math.max(200, Math.min(window.innerWidth - 480, e.clientX - from)))); });
+  grip.addEventListener('pointerup', () => { from = null; }); grip.addEventListener('dblclick', () => set(0)); }
 // nothing chosen yet (a visitor arriving by a link): two buttons in the picture's place, and their click is the one
 // the browser wants before it lets the sound start
 function showFirst(on) { $('first').hidden = !on; $('stage').classList.toggle('empty', on); }     // (the empty picture makes room for them)
