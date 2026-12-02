@@ -1,5 +1,18 @@
 # Project Status
 
+## 2026-12-02 - String Octave: links that carry the setup
+
+- State: Branch experiments/string-octave-share; pushed and merged the same day
+  (requested: a link with specific settings, so a visitor need not set things up).
+- Changes: `?set=key:value,…` carries settings on top of `?version=`; **Copy
+  link** in the header writes a link for the page as it is set; a visitor with
+  no source chosen gets two buttons in the picture's place, **Use the camera**
+  and **Open a video…**, whose click also lets the browser start the sound.
+- Verification: 18 Node tests pass. In headless Chrome a link with valid,
+  out-of-range and unknown settings applied the valid ones, clamped the
+  number and ignored the rest; the copied link reopened to the same settings;
+  after one click on Use the camera the Duet ran (30 notes in 12 s, sound on).
+
 ## 2026-12-01 - String Octave: first visit no longer looks stuck
 
 - State: Branch experiments/string-octave-loading; pushed and merged the same
