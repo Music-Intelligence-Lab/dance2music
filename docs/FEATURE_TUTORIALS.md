@@ -4,6 +4,7 @@ The browser translation is now available locally:
 
 - [Pair watches or M5StickS3 units in Live](#pair-watches-or-m5sticks3-units-in-live)
 - [Play Spectral Bass in Live](#play-spectral-bass-in-live)
+- [Play the Duet in Live](#duet-two-hands-sing-two-string-lines)
 - [Play the instrument in JavaScript](#play-anthonys-instrument-in-the-browser)
 - [Save a smaller performance recording](#save-a-smaller-performance-recording)
 - [Use the iPhone camera and sound with --phone](#iphone-camera-and-sound)
@@ -875,3 +876,34 @@ Screenshots/results are saved under `output/web-port/`. Upstream's
 `tests/test_browser_live_layout.py` and `tests/test_browser_recording.py` also
 accept `CHROME_EXECUTABLE` for the same browser.
 These checks do not establish real iPhone camera recognition or performance.
+
+## Duet: two hands sing two string lines
+
+1. Open the live app, press **Start** (camera or a video file).
+2. In **Sound & music → Harmony → Mode** choose **Duet · two hands sing two lines (no harmony)**.
+   The first time, the string recordings load (a few megabytes).
+3. Move your hands. Your right hand is the upper line (violins), your left the lower (cellos, a
+   tenth below). Height is pitch, from the hip to above the head. A fast hand leaps and slides
+   into its note. Hand speed is loudness. A hand that hangs, leaves the bottom of the picture or
+   stays still for 2.5 s rests its line. The whole body need not be in view.
+4. With **Hands → Tracking** on, a fist lifts that hand's bow (silence) and an open hand sets it
+   again. With tracking off every hand counts as open.
+
+The pad, bass, plucks and tuned wind are silent in this mode; percussion, the mixer's master,
+recording and the scene keep working.
+
+To play a DAW instead of the browser: open **Ableton / MIDI**, press **Connect / refresh MIDI**,
+choose the port and set **Sound route** to **MIDI only** (the browser falls silent) or
+**Browser + MIDI**. The upper line goes out on channel 1 and the lower on channel 3, each to one
+monophonic instrument: loudness on CC 11, vibrato depth on CC 1 and rate on CC 19, brightness on
+CC 74. **Duet lines go out as** chooses slurred notes (right on any instrument) or one note a bow
+with pitch bend (set the instrument's bend range to 24 first).
+
+**Copy link to this setup**, under Start, copies a link that opens the app with the mode, hand
+tracking, scene, drums and sound chosen now, for example `…/live/?mode=duet&handMode=far`. A link's
+settings win over what the visitor's browser remembers. The MIDI port is not in the link: each
+visitor chooses their own.
+
+The [String Octave](../web/experiments/string-octave/README.md) page has every setting of the
+mapping. The engine is that page's, loaded on first use; where its
+folder is not served the option switches itself off and the six chords return.

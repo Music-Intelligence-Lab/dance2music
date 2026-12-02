@@ -22,6 +22,7 @@ import { snapshotPose, handDisplayState } from './observations.js';
 import { MagentaScene } from './magenta.js';
 import { PianoPlayer } from './piano.js';
 import { availability, availableScene, downloadLink as appDownloadLink } from './app-availability.js';
+import { duet } from './duet.js';
 
 import { action, initPresentation } from './presentation.js';
 initPresentation();
@@ -42,8 +43,16 @@ else if (!magentaAvailability.available) {
   else appDownloadLink($('magentaDownload'), $('magentaInstallStatus'));
 }
 const v = $('v'), cv = $('c'), g = cv.getContext('2d');
+// What a shared link can carry: …/live/?mode=duet&handMode=far (a remembered setting → the control that shows it). A
+// link's value wins over what this browser remembers, so the link opens the same way for everyone; a value the control
+// does not offer is ignored.
+const LINKED = { mode: 'mode', handMode: 'handMode', sceneMode: 'sceneMode', timbre: 'timbre', drums: 'drumMode', accent: 'accent', rootMode: 'rootMode' };
+const linkQuery = new URLSearchParams(location.search);
+const linked = k => { const el = LINKED[k] && $(LINKED[k]), x = el ? linkQuery.get(k) : null;
+  return x !== null && [...el.options].some(o => o.value === x && !o.disabled) ? x : undefined; };
 const store = {
-  get(k, d) { try { const x = localStorage.getItem('d2m:' + k); return x === null ? d : JSON.parse(x); } catch (e) { return d; } },
+  get(k, d) { const l = linked(k); if (l !== undefined) return l;
+    try { const x = localStorage.getItem('d2m:' + k); return x === null ? d : JSON.parse(x); } catch (e) { return d; } },
   set(k, x) { try { localStorage.setItem('d2m:' + k, JSON.stringify(x)); } catch (e) {} },
 };
 
@@ -66,13 +75,16 @@ const piano = new PianoPlayer(engine);
 const midi = new MidiOutput({ notify: midiStatus });
 const phone = new URLSearchParams(location.search).has('phone');
 const initialMode = store.get('mode', phone ? 'instrument' : 'six');
-let follower = new ChordFollower(['instrument', 'spectral'].includes(initialMode) ? 'six' : initialMode);
+// The chord follower behind each harmony mode. The Duet has no harmony: one chord, unheard.
+const followerMode = mode => ['instrument', 'spectral'].includes(mode) ? 'six' : mode === 'duet' ? 'fixed' : mode;
+let follower = new ChordFollower(followerMode(initialMode));
 const instrument = new InstrumentController({ root_mode: store.get('rootMode', 'interval') });
 const instrumentFrames = new InstrumentFrames();
 const midiSpan = new MidiSpan();
 let lastInstrument = null, controllerMs = 0;
 const isSpectral = () => $('mode').value === 'spectral';
 const isInstrument = () => $('mode').value === 'instrument';
+const isDuet = () => $('mode').value === 'duet';
 // Display aliases only: tracking/controller/replay/MIDI retain their existing L/R IDs.
 const displayedHand = side => side === 'L' ? 'R' : side === 'R' ? 'L' : side;
 function currentChord() {
@@ -355,6 +367,7 @@ async function start() {
     $('rec').disabled = !window.MediaRecorder || recorder.busy || !!recorder.pending;
     status('Running · move to make music');
     loop();
+    syncDuet();
     if(sceneWanted()&&$('sceneMode').value==='magenta')magenta.start();
   } catch (e) {
     if (generation !== sessionGeneration) return;
@@ -369,7 +382,7 @@ async function stop() {
   midi.silence(true);
   spectral.stop(); hands.onLandmarks = null;
   running = false; scene.stop(); $('go').disabled = true; lockSessionOptions();
-  piano.stop();
+  piano.stop(); duet.stop();
   const magentaStopped=magenta.stop();
   if (recorder.starting) cancelRecordingStart();
   // Include the note-off damping tail in the final audible mix and the events
@@ -396,7 +409,7 @@ function watchAudio() {
 $('tap').onclick = () => { engine.unlock(); setTimeout(() => { if (engine.ctx) $('tap').hidden = engine.ctx.state === 'running'; }, 300); };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) midi.silence(true);
-  if (document.hidden && running) engine.idle();
+  if (document.hidden && running) { engine.idle(); duet.idle(); }
   if (!document.hidden && running && engine.ctx && engine.ctx.state !== 'running') $('tap').hidden = false; });
 
 // ── the loop: one pose per new video frame ────────────────────────────
@@ -434,6 +447,7 @@ function loop() {
           hands.onLandmarks?.('left', null, now / 1000);
           hands.onLandmarks?.('right', null, now / 1000);
         }
+        if (isDuet()) duet.frame(lms, res.worldLandmarks?.[0], W, H, now, hands);
         if (isSpectral()) {
           spectral.update(lms, res.worldLandmarks?.[0], now, W, H);
         } else if (isInstrument()) {
@@ -656,6 +670,7 @@ function draw() {
   $('deg').textContent = c.degree;
   if (isInstrument()) $('deg').textContent = lastInstrument?.locked ? 'ROOT LOCKED' :
     lastInstrument?.ball_owner ? `BALL ${displayedHand(lastInstrument.ball_owner)}` : lastInstrument?.split ? 'TWO BALLS' : 'MIDPOINT';
+  if (isDuet()) { $('sym').textContent = duet.label(); $('deg').textContent = 'duet'; }
   document.querySelectorAll('#rules [data-r]').forEach(d =>
     d.classList.toggle('now', !!r && d.dataset.r === r.rule));
   handReadout();
@@ -794,10 +809,11 @@ function applyMix() {
   for (const [k,defaultVolume] of LAYERS) {
     const m = mix[k] || (mix[k] = { vol: defaultVolume, mute: false });
     const instrumentMute = isInstrument() && ['bass', 'plucks', 'wind', 'wind tuned', 'drums'].includes(k);
-    engine.level(k, m.mute || instrumentMute ? 0 : m.vol);
+    const duetMute = isDuet() && ['pad', 'bass', 'plucks', 'wind tuned'].includes(k);   // no harmony: the layers that play the chord
+    engine.level(k, m.mute || instrumentMute || duetMute ? 0 : m.vol);
     $('mv-' + k.replace(' ', '_')).textContent = Math.round(m.vol * 100) + '%';
   }
-  engine.masterLevel(isInstrument() && $('soundRoute').value === 'midi' ? 0 : mix.master.vol); $('mv-master').textContent = Math.round(mix.master.vol * 100) + '%';
+  engine.masterLevel((isInstrument() || isDuet()) && $('soundRoute').value === 'midi' ? 0 : mix.master.vol); $('mv-master').textContent = Math.round(mix.master.vol * 100) + '%';
   store.set('mix', mix);
 }
 $('mix').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return;
@@ -956,6 +972,7 @@ function showRules() {
   $('spectralControls').hidden = !isSpectral();
   $('instrumentControls').hidden = m !== 'instrument'; $('gestures').hidden = isInstrument() || isSpectral();
   $('gestureNote').hidden = m !== 'instrument';
+  $('duetNote').hidden = m !== 'duet'; $('timbre').disabled = m === 'duet'; $('duetMidiRow').hidden = m !== 'duet';
   $('rules').innerHTML = (RULES[m] || []).map(([d, t]) =>
     `<div data-r="${d}"><b style="color:${DEG[d]}">${d}</b>${t}</div>`).join('') +
     (m === 'six' ? '<div class="note">“hands” = their midpoint, relative to your torso; left/right as you face the camera</div>' : '');
@@ -963,7 +980,7 @@ function showRules() {
 $('mode').onchange = () => {
   midi.silence(true);
   store.set('mode', $('mode').value);
-  if (!isSpectral()) follower = new ChordFollower(isInstrument() ? 'six' : $('mode').value);
+  if (!isSpectral()) follower = new ChordFollower(followerMode($('mode').value));
   lastVals = null; frameGestureEvents = []; flashes = []; frozen = false;
   instrument.reset(); instrumentFrames.reset(); midiSpan.reset(); lastInstrument = null; sparks = []; sparkGroups = {};
   hands.instrument = isInstrument(); hands.L.reset(); hands.R.reset();
@@ -973,8 +990,29 @@ $('mode').onchange = () => {
   }
   showRules(); instrumentReadout(); configureMidi(); syncSpectral();
   if (running) { applyMix(); if (!isSpectral()) engine.setChord(currentChord(), true); }
+  syncDuet();
   recordConfiguration();
 };
+// The Duet joins a running session, or leaves it. Its engine belongs to the String Octave experiment and is
+// loaded on first use; where that folder is not served the option is switched off and the six chords return.
+// The Duet's lines as MIDI when the sound route says so: through the app's MIDI output, channels 1 and 3.
+function syncDuetMidi() {
+  duet.setMidi(isDuet() && $('soundRoute').value !== 'browser' ? bytes => midi.send([bytes]) : null, $('duetMidi').value);
+}
+async function syncDuet() {
+  syncDuetMidi();
+  if (!running || !isDuet()) { duet.stop(); return; }
+  const session = sessionGeneration;
+  try {
+    if (await duet.start(engine.ctx, engine.originalMix, status) && running && session === sessionGeneration)
+      status(recorder.recording ? 'Running · recording' : 'Running · move to make music');
+  } catch (error) {
+    const option = $('mode').querySelector('[value="duet"]');
+    option.disabled = true; option.textContent = 'Duet (not available here)';
+    if (isDuet()) { $('mode').value = 'six'; $('mode').onchange(); }
+    status('The Duet could not be loaded: ' + error.message);
+  }
+}
 hands.instrument = isInstrument();
 if (isInstrument() && $('handMode').value === 'off') $('handMode').value = 'far';
 $('rootMode').value = instrument.root_mode;
@@ -1206,7 +1244,7 @@ async function toggleRecord() {
         recordMicrophone: $('recMic').checked, onMicrophoneStatus: recordingStatus,
         configuration: recordingConfiguration, onUnexpectedStop: () => finishRecording(),
         finalAnalysis: () => $('sceneMode').value==='magenta'?{magenta_events:magenta.takeEvents(recorder.t0)}:$('sceneMode').value==='floor-piano'?{piano_events:piano.takeEvents(recorder.t0)}:null,
-        label: () => { if (isSpectral()) return spectral.label; const c = currentChord(); return [c.symbol, c.degree, DEG[c.degree] || '#efe9df']; } });
+        label: () => { if (isSpectral()) return spectral.label; const c = currentChord(); return isDuet() ? [duet.label(), 'duet', '#efe9df'] : [c.symbol, c.degree, DEG[c.degree] || '#efe9df']; } });
       if (recorder.starting) {
         action($('rec'), 'Cancel recording', 'cancel');
         $('recMsg').textContent = 'Allow microphone access, or cancel recording.';
@@ -1269,13 +1307,26 @@ $('midiConnect').onclick = async () => {
 };
 $('midiPort').onchange = () => midi.select($('midiPort').value);
 for (const id of ['midiChannel', 'midiKind', 'soundRoute']) $(id).onchange = () => {
-  configureMidi(); if (engine.ctx) applyMix();
-  $('midiStatus').textContent = !isInstrument() ? 'Choose Anthony instrument mode for MIDI.' :
+  configureMidi(); syncDuetMidi(); if (engine.ctx) applyMix();
+  $('midiStatus').textContent = isDuet() ? ($('soundRoute').value === 'browser' ? 'MIDI off. Browser sound only.' :
+      midi.port ? 'MIDI ready. Duet: upper line on channel 1, lower line on channel 3.' : 'Select a MIDI output port.') :
+    !isInstrument() ? 'Choose Anthony instrument or Duet mode for MIDI.' :
     $('soundRoute').value === 'browser' ? 'MIDI off. Browser sound only.' :
     midi.port ? 'MIDI ready. ' + ($('midiKind').value === 'root' ? 'One root note; quality gestures do not change the MIDI note yet.' : 'All chord notes.') : 'Select a MIDI output port.';
 };
+$('duetMidi').onchange = () => syncDuetMidi();
+// A link that opens the app as it is set now (the settings of LINKED; the MIDI port is each visitor's own choice).
+$('shareLink').onclick = async () => {
+  const q = new URLSearchParams(location.search), mode = $('mode').value;
+  for (const [k, id] of Object.entries(LINKED)) { if ((k === 'rootMode' && mode !== 'instrument') || (k === 'timbre' && mode === 'duet')) q.delete(k); else if ($(id).value) q.set(k, $(id).value); else q.delete(k); }
+  const url = location.origin + location.pathname + '?' + q, b = $('shareLink'), label = b.textContent;
+  let copied = false; try { await navigator.clipboard.writeText(url); copied = true; } catch (e) {}
+  if (!copied) window.prompt('Copy this link:', url);
+  b.textContent = copied ? 'Link copied' : label; setTimeout(() => { b.textContent = label; }, 2000);
+};
 $('midiPanic').onclick = () => {
-  midi.silence(true); $('soundRoute').value = 'browser'; $('soundRoute').onchange();
+  midi.silence(true); midi.send([[0xB0, 123, 0], [0xB2, 123, 0]]);         // (and the Duet's two channels)
+  $('soundRoute').value = 'browser'; $('soundRoute').onchange();
 };
 window.addEventListener('pagehide', () => midi.silence(true));
 window.addEventListener('beforeunload', () => midi.silence(true));

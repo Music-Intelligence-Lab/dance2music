@@ -1,5 +1,38 @@
 # Project Status
 
+## 2026-12-01 - Live: Duet mode (two hands, two string lines, no harmony)
+
+- State: Branch live/duet-mode, merged with main as of 2026-12-01 (Spectral
+  Bass and the sensor kit). Pull request open for review; not merged.
+- Changes: a new option in Sound & music → Harmony → Mode. web/live/duet.js
+  loads the String Octave experiment's song engine on first use and feeds it
+  the app's own pose (and its hand tracker's fist reading when Hands tracking
+  is on); the two lines join the app's mix through the engine's original-mix
+  node, so the master, the limiter and recording apply. The layers that play
+  the chord (pad, bass, plucks, tuned wind) are silent while it is selected.
+  The experiment's files are not copied or changed.
+- Verification: 90 Node tests pass (5 new in tests/live_duet.test.mjs). In
+  headless Chrome with a file as the camera: on a full-body feed both lines had
+  notes within 1 s, the lines' node sounded (RMS up to 0.13) and the chord
+  layers measured 0; on a feed cut off above the hips both lines had notes
+  within 4 s. Switching to six chords removed the lines and brought the pad
+  back; switching to Duet again worked; no page errors.
+- Added 2026-12-02: the Duet over MIDI and shareable links. "MIDI only" used
+  to mute the browser and send notes in the instrument mode alone, so in the
+  Duet the browser kept playing and nothing reached the DAW. Now the Duet's
+  lines go through the app's MIDI output (channels 1 and 3; slurred notes or
+  pitch bend) and MIDI only silences the browser. A link can carry the mode,
+  hand tracking, scene, timbre, drums, accent and root control
+  (`?mode=duet&handMode=far`), and **Copy link to this setup** writes one.
+  Checked in headless Chrome with a stand-in MIDI port: MIDI only gave output
+  RMS 0 and notes on channels 1 and 3 with CC 1, 11, 19 and 74; pitch bend
+  mode sent bends; back on browser only no note was left open. 91 Node tests.
+- Not checked: the fist with the app's hand tracking on in a browser (unit
+  test only), a person at a real camera, the packaged Mac app (if it does not
+  serve web/experiments the option disables itself; not tried), Safari, phones,
+  the Duet's MIDI into a real DAW.
+- Outstanding: graphify is not installed on this machine, so the code graph was
+  not refreshed.
 ## 2026-12-02 - String Octave: links that carry the setup
 
 - State: Branch experiments/string-octave-share; pushed and merged the same day
