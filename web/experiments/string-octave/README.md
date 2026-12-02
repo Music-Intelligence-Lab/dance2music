@@ -52,6 +52,11 @@ above the hips): the tracker's own placing of hips it cannot see is used, a
 hand that drops out of the bottom of the picture rests its line, and nobody is
 "offstage" for being near. The four-voice versions still want the whole body.
 
+A line rests only with its own hand (hanging, still for 2.5 s, a fist, out of the picture). The
+rest of the body may stay still for as long as it likes: the four-voice versions fade to nothing
+after 15 s of whole-body stillness, the Song versions do not. A hand counts as moving from a slow
+drift on (speed 0.03; a resting hand reads under 0.02).
+
 In **Song** there is one line and the higher open hand leads it. The hands are
 read in the page by a second model (MediaPipe Gesture Recognizer on a crop
 around each wrist, one hand every third frame). A hand it cannot read counts as
@@ -82,6 +87,14 @@ followers, and one small search (the inner voices: every alto and tenor pair
 is scored at each chord change and the cheapest is taken).
 
 Tests: `node --test tests/string_octave.test.mjs`.
+
+## Using the page
+
+- **The picture** can be made bigger: drag the right edge of its column (double-click: back).
+- **While the camera runs** the clock shows the tracker's frames a second, and the badge says
+  "nobody in the picture" when the body is lost.
+- **MIDI to a DAW**: Out tab, choose the port, tick "Mute the page's own strings". The port can be
+  chosen before or while the camera runs.
 
 ## Sound
 

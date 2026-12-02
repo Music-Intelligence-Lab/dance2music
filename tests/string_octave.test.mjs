@@ -267,3 +267,15 @@ test('song: a performer close to the camera plays (hips below the picture); a ha
   const [b] = play(true);
   assert.ok(Math.abs(b.sig.upR[330] - a.sig.upR[330]) < 0.12, `and the same gesture from far away reads the same height (${b.sig.upR[330].toFixed(2)} against ${a.sig.upR[330].toFixed(2)})`);
 });
+
+test('song: hands that keep moving keep sounding, however still the rest of the body is and however slowly they move', () => {
+  const off = up => 0.5 - up * 1.9 * 0.5;                           // a hand height (0 hips … 1 above the head) as the skeleton's wrist offset
+  for (const [period, lo, hi] of [[2.6, 0.06, 0.6], [5, 0.2, 0.55]]) {
+    const pose = { name: 'x', width: 640, height: 480, t: [], image: [], world: [], duration: 60 };
+    for (let i = 0; i < 1800; i++) { const t = i / 30, [P, Wd] = skeleton(off(lo + (hi - lo) * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / period))), true); pose.t.push(t); pose.image.push(P); pose.world.push(Wd); }
+    const a = analyze(pose), s = arrange(a, DUET), C = s.curves; let silent = 0, run = 0, still = 0;
+    for (let i = fr(5); i < a.n; i++) { run = C.amp1[i] > 0.004 ? 0 : run + 1; silent = Math.max(silent, run); still += a.sig.still[i]; }
+    assert.ok(still > 0.9 * (a.n - fr(5)), 'the body as a whole counts as still');
+    assert.ok(silent < fr(1), `her right hand's line never falls silent for a second (${period} s a cycle: longest ${(silent / 30).toFixed(1)} s)`);
+  }
+});

@@ -136,7 +136,8 @@ export class MidiOut {
     }
   }
   // live: the score is still being written. liveStart(score), then liveFrame(i, t) after every Arranger.step
-  liveStart(score) { this.stop(); this.live = { score, next: 0, open: [], last: {}, ccAt: -1 }; }
+  // (fromNow: the score already has a past, which is not to be sent: a port chosen, or a control changed, while playing)
+  liveStart(score, fromNow = false) { this.stop(); this.live = { score, next: fromNow ? score.notes.length : 0, open: [], last: {}, ccAt: -1 }; }
   // sung lines, live: a bow is a note, the pitch curve is pitch bend around it ('bend'); or every note of the score,
   // slurred ones overlapping ('notes'). Controllers every frame.
   liveSong(i, t) {

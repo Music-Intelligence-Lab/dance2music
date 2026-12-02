@@ -78,7 +78,7 @@ export const PARAM_META = [
   ['sngGate', 'fist', ['fist', 'always'], 0, 0, 'Bow', 'a fist lifts the bow · the bow stays on'],
   ['fistOn', 0.55, 0.2, 0.95, 0.01, 'Bow', 'a fist: the reading above'], ['fistOff', 0.3, 0.05, 0.9, 0.01, 'Bow', 'open again: below'],
   ['fistHoldS', 0.12, 0, 0.6, 0.01, 'Bow', 'a fist must hold (s)'],
-  ['sngMove', 0.07, 0.02, 0.3, 0.01, 'Bow', 'the hand is moving above (speed)'],
+  ['sngMove', 0.03, 0.01, 0.3, 0.005, 'Bow', 'the hand is moving above (speed; a resting hand reads under 0.02)'],
   ['sngRestUp', -0.12, -0.4, 0.5, 0.01, 'Bow', 'a hand hanging below this rests the line (0 = hips; −0.4: never)'],
   ['sngRestS', 2.5, 0, 12, 0.1, 'Bow', 'a hand this long without moving rests the line (0: never)'],
   ['sngRebow', 1, 0, 1, 1, 'Bow', 'a new stroke on the same note is a new bow'],
@@ -445,7 +445,7 @@ export function Arranger(a, params = {}) {
     curves.span[i] = span; curves.lift[i] = lift; curves.on[i] = on;
     if (song) {
       const ph = src(P.dynSrc, i, P.dynLo, P.dynHi); phrase += k(ph > phrase ? 0.8 : 3) * (ph - phrase);
-      song.frame(i, t, dt, S, { present: present && lastSeen > -1e8, on, phrase, level: S.level[i], evs, niente: stillSince !== null && t - stillSince >= P.nienteS }, curves);
+      song.frame(i, t, dt, S, { present: present && lastSeen > -1e8, on, phrase, level: S.level[i], evs, niente: false }, curves);     // (the whole body's long stillness does not silence a line: a performer may move only the hands, and each line rests with its own hand)
     }
 
     // ── lines, steps, accents, harp ──
