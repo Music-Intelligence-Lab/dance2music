@@ -28,6 +28,13 @@
   #stage { position: relative; background: #000; border-radius: 8px; overflow: hidden; }
   #stage video { display: block; width: 100%; }
   #stage canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+  #first { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 36px 14px 30px; text-align: center; }
+  #stage.empty { flex: 0 0 auto; }
+  #first[hidden] { display: none; }
+  #stage.empty video, #stage.empty canvas, #stage.empty #badge { display: none; }
+  #first button { font-size: 16px; padding: 10px 18px; min-width: 190px; }
+  #firstCam { background: #f0a050; color: #1a1205; font-weight: 600; border-color: #f0a050; }
+  #first p { color: var(--dim); font-size: 12px; margin: 4px 0 0; max-width: 260px; }
   #badge { position: absolute; top: 10px; left: 12px; pointer-events: none; text-shadow: 0 1px 6px #000; }
   #badge b { display: block; font-size: 30px; font-weight: 600; line-height: 1; }
   #badge span { color: var(--ink); opacity: .8; font-size: 13px; }
@@ -99,11 +106,14 @@
   <button id="slotA" title="Recall settings A (shift-click: store the current settings in A)">A</button>
   <button id="slotB" title="Recall settings B (shift-click: store the current settings in B)">B</button>
   <button id="reset" title="Back to the defaults">Defaults</button>
+  <button id="share" title="Copies a link that opens this page with this version and these settings">Copy link</button>
   <select id="zoom" aria-label="timeline zoom"><option value="0">whole clip</option><option value="60">60 s window</option><option value="30">30 s window</option><option value="15">15 s window</option></select>
 </header>
 <main>
   <div id="left">
     <div id="stage"><video id="video" playsinline muted preload="auto"></video><canvas id="overlay"></canvas>
+      <div id="first" hidden><button id="firstCam">Use the camera</button><button id="firstFile">Open a video…</button>
+        <p>Stand so that your head and hands are in the picture. Nothing is uploaded.</p></div>
       <div id="badge"><b id="chord">–</b><span id="degree"></span></div></div>
     <div id="map"></div>
     <p class="cap" id="mapcap"></p>
