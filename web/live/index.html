@@ -157,6 +157,7 @@
 </section>
 <div id="sessionControls" aria-label="Session controls">
   <div class="session-actions"><button class="go" id="go" disabled>Start</button><button id="rec" disabled>Record</button></div>
+  <div class="session-actions"><button id="shareLink" title="Copies a link that opens the app with the mode, hands, scene and sound chosen here">Copy link to this setup</button></div>
   <div class="status" id="status" role="status">Loading Dance2Music…</div>
   <div class="status" id="recMsg" role="status"></div>
   <div class="status mic-status" id="micMsg" role="status" hidden></div>
@@ -276,8 +277,9 @@
   <p class="note" id="duetNote" hidden>Two string lines and no chords: your right hand sings the upper line (violins), your left
     the lower (cellos, a tenth below). Height is pitch, from the hip to above the head. A fast hand leaps, and slides into
     the note. An open hand bows; a fist is silence (with hand tracking on, in Hands). A hand that hangs, or stays still for
-    2.5 s, rests its line. Hand speed is loudness. Pad, bass, plucks and tuned wind are silent here; the lines are not sent
-    over MIDI. The whole body need not be in view. Every setting is in the
+    2.5 s, rests its line. Hand speed is loudness. Pad, bass, plucks and tuned wind are silent here. To play a DAW instead, open
+    Ableton / MIDI below, choose a port and set Sound route to MIDI only: the upper line goes out on channel 1, the lower
+    on channel 3. The whole body need not be in view. Every setting is in the
     <a href="../experiments/string-octave/?version=duet" target="_blank" rel="noopener">String Octave</a> study.</p>
   <div id="instrumentControls" class="instrument-controls" hidden>
     <label>Root control <select id="rootMode"><option value="interval">relative intervals</option>
@@ -303,6 +305,7 @@
   <label>Output port <select id="midiPort"><option value="">Select a MIDI port</option></select></label>
   <label>Channel <select id="midiChannel"></select></label>
   <label>Send <select id="midiKind"><option value="chord">All chord notes</option><option value="root">One root note</option></select></label>
+  <label id="duetMidiRow" hidden>Duet lines go out as <select id="duetMidi"><option value="notes">slurred notes (any instrument)</option><option value="bend">one note a bow + pitch bend ±24</option></select></label>
   <label>Sound route <select id="soundRoute"><option value="browser">Browser only</option><option value="midi">MIDI only</option><option value="both">Browser + MIDI</option></select></label>
   <button id="midiPanic">Panic / release MIDI notes</button>
   <div id="midiStatus" class="status" role="status">MIDI off. Connect and choose an output port.</div>
@@ -312,7 +315,9 @@
     Hand span sets velocity linearly: hands together = 0, fully extended arms = 127.
     Held notes restart when velocity changes. No reach calibration is needed.
     Size changes also send expression CC11 (map it for smoother sustained dynamics).
-    Browser recording does not capture Ableton audio.</p>
+    Browser recording does not capture Ableton audio.
+    Duet mode sends its two lines on channels 1 and 3 (the Channel and Send choices above do not apply): loudness on CC 11,
+    vibrato depth on CC 1 and rate on CC 19, brightness on CC 74. With pitch bend, set the instrument's bend range to 24.</p>
   </div></details>
 
 

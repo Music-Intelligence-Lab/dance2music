@@ -890,7 +890,20 @@ These checks do not establish real iPhone camera recognition or performance.
    again. With tracking off every hand counts as open.
 
 The pad, bass, plucks and tuned wind are silent in this mode; percussion, the mixer's master,
-recording and the scene keep working. The lines are not sent over MIDI from the live app; the
-[String Octave](../web/experiments/string-octave/README.md) page sends them (channels 1 and 3) and
-has every setting of the mapping. The engine is that page's, loaded on first use; where its
+recording and the scene keep working.
+
+To play a DAW instead of the browser: open **Ableton / MIDI**, press **Connect / refresh MIDI**,
+choose the port and set **Sound route** to **MIDI only** (the browser falls silent) or
+**Browser + MIDI**. The upper line goes out on channel 1 and the lower on channel 3, each to one
+monophonic instrument: loudness on CC 11, vibrato depth on CC 1 and rate on CC 19, brightness on
+CC 74. **Duet lines go out as** chooses slurred notes (right on any instrument) or one note a bow
+with pitch bend (set the instrument's bend range to 24 first).
+
+**Copy link to this setup**, under Start, copies a link that opens the app with the mode, hand
+tracking, scene, drums and sound chosen now, for example `…/live/?mode=duet&handMode=far`. A link's
+settings win over what the visitor's browser remembers. The MIDI port is not in the link: each
+visitor chooses their own.
+
+The [String Octave](../web/experiments/string-octave/README.md) page has every setting of the
+mapping. The engine is that page's, loaded on first use; where its
 folder is not served the option switches itself off and the six chords return.

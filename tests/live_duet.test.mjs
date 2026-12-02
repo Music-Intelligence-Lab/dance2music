@@ -5,6 +5,7 @@ import { Duet, handsOf } from '../web/live/duet.js';
 import { Analyzer } from '../web/experiments/string-octave/analyze.js';
 import { Arranger, DEFAULTS } from '../web/experiments/string-octave/arrange.js';
 import { paramsOf } from '../web/experiments/string-octave/versions.js';
+import { MidiOut, MIDI_OPTS } from '../web/experiments/string-octave/midi.js';
 
 const E = { Analyzer, Arranger, DEFAULTS, paramsOf };
 // what the player is asked to do, in place of the sound
@@ -89,4 +90,26 @@ test('a new score starts when the picture changes size, after idle(), and once a
   d.stop(); assert.equal(d.player, null); assert.equal(d.score, null);
   d.frame(...figure(0, 0), 1280, 720, 99000);              // a frame after the end is ignored
   assert.equal(p.frames, 2 * 60 + 60 + 120 + 180);
+});
+
+test('with a MIDI route the lines go out on channels 1 and 3, only from then on, and every note is closed when it ends', async () => {
+  const d = new Duet(), p = player(), sent = [], later = ms => new Promise(r => setTimeout(r, ms));
+  d.attach({ ...E, MidiOut, MIDI_OPTS }, p);
+  run(d, 4, moving); const before = d.score.notes.length;                 // already singing in the browser
+  assert.equal(sent.length, 0);
+  d.setMidi(b => sent.push(b), 'notes'); run(d, 12, moving, () => null, 4);
+  const ons = sent.filter(b => (b[0] & 0xf0) === 0x90), written = d.score.notes.length - before;
+  assert.deepEqual([...new Set(ons.map(b => (b[0] & 15) + 1))].sort(), [1, 3], 'upper line on channel 1, lower on channel 3');
+  assert.ok(ons.length >= 6 && ons.length <= written, `the notes written since (${ons.length} of ${written}), not the earlier ones`);
+  assert.ok(sent.some(b => (b[0] & 0xf0) === 0xB0 && b[1] === 11) && sent.some(b => (b[0] & 0xf0) === 0xB0 && b[1] === 1), 'loudness and vibrato go out');
+  assert.ok(!sent.some(b => (b[0] & 0xf0) === 0xE0), 'no pitch bend with slurred notes');
+  d.setMidi(null); await later(260);
+  const open = new Map(); for (const b of sent) { const k = (b[0] & 15) + ':' + b[1]; if ((b[0] & 0xf0) === 0x90) open.set(k, 1); if ((b[0] & 0xf0) === 0x80) open.delete(k); }
+  assert.equal(open.size, 0, 'no note is left sounding');
+  const n = sent.length; run(d, 2, moving, () => null, 16); await later(60); assert.equal(sent.length, n, 'and nothing more is sent');
+  d.setMidi(b => sent.push(b), 'bend'); run(d, 8, moving, () => null, 18);
+  assert.ok(sent.slice(n).some(b => (b[0] & 0xf0) === 0xE0), 'as bows with pitch bend when asked');
+  d.stop(); await later(260);
+  for (const b of sent.slice(n)) { const k = (b[0] & 15) + ':' + b[1]; if ((b[0] & 0xf0) === 0x90) open.set(k, 1); if ((b[0] & 0xf0) === 0x80) open.delete(k); }
+  assert.equal(open.size, 0, 'stopping closes them too'); MIDI_OPTS.song = 'notes';
 });

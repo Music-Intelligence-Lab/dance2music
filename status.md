@@ -17,10 +17,20 @@
   layers measured 0; on a feed cut off above the hips both lines had notes
   within 4 s. Switching to six chords removed the lines and brought the pad
   back; switching to Duet again worked; no page errors.
+- Added 2026-12-02: the Duet over MIDI and shareable links. "MIDI only" used
+  to mute the browser and send notes in the instrument mode alone, so in the
+  Duet the browser kept playing and nothing reached the DAW. Now the Duet's
+  lines go through the app's MIDI output (channels 1 and 3; slurred notes or
+  pitch bend) and MIDI only silences the browser. A link can carry the mode,
+  hand tracking, scene, timbre, drums, accent and root control
+  (`?mode=duet&handMode=far`), and **Copy link to this setup** writes one.
+  Checked in headless Chrome with a stand-in MIDI port: MIDI only gave output
+  RMS 0 and notes on channels 1 and 3 with CC 1, 11, 19 and 74; pitch bend
+  mode sent bends; back on browser only no note was left open. 91 Node tests.
 - Not checked: the fist with the app's hand tracking on in a browser (unit
   test only), a person at a real camera, the packaged Mac app (if it does not
   serve web/experiments the option disables itself; not tried), Safari, phones,
-  MIDI (the Duet is not sent over MIDI from the live app).
+  the Duet's MIDI into a real DAW.
 - Outstanding: graphify is not installed on this machine, so the code graph was
   not refreshed.
 

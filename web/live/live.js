@@ -43,8 +43,16 @@ else if (!magentaAvailability.available) {
   else appDownloadLink($('magentaDownload'), $('magentaInstallStatus'));
 }
 const v = $('v'), cv = $('c'), g = cv.getContext('2d');
+// What a shared link can carry: …/live/?mode=duet&handMode=far (a remembered setting → the control that shows it). A
+// link's value wins over what this browser remembers, so the link opens the same way for everyone; a value the control
+// does not offer is ignored.
+const LINKED = { mode: 'mode', handMode: 'handMode', sceneMode: 'sceneMode', timbre: 'timbre', drums: 'drumMode', accent: 'accent', rootMode: 'rootMode' };
+const linkQuery = new URLSearchParams(location.search);
+const linked = k => { const el = LINKED[k] && $(LINKED[k]), x = el ? linkQuery.get(k) : null;
+  return x !== null && [...el.options].some(o => o.value === x && !o.disabled) ? x : undefined; };
 const store = {
-  get(k, d) { try { const x = localStorage.getItem('d2m:' + k); return x === null ? d : JSON.parse(x); } catch (e) { return d; } },
+  get(k, d) { const l = linked(k); if (l !== undefined) return l;
+    try { const x = localStorage.getItem('d2m:' + k); return x === null ? d : JSON.parse(x); } catch (e) { return d; } },
   set(k, x) { try { localStorage.setItem('d2m:' + k, JSON.stringify(x)); } catch (e) {} },
 };
 
@@ -805,7 +813,7 @@ function applyMix() {
     engine.level(k, m.mute || instrumentMute || duetMute ? 0 : m.vol);
     $('mv-' + k.replace(' ', '_')).textContent = Math.round(m.vol * 100) + '%';
   }
-  engine.masterLevel(isInstrument() && $('soundRoute').value === 'midi' ? 0 : mix.master.vol); $('mv-master').textContent = Math.round(mix.master.vol * 100) + '%';
+  engine.masterLevel((isInstrument() || isDuet()) && $('soundRoute').value === 'midi' ? 0 : mix.master.vol); $('mv-master').textContent = Math.round(mix.master.vol * 100) + '%';
   store.set('mix', mix);
 }
 $('mix').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return;
@@ -964,7 +972,7 @@ function showRules() {
   $('spectralControls').hidden = !isSpectral();
   $('instrumentControls').hidden = m !== 'instrument'; $('gestures').hidden = isInstrument() || isSpectral();
   $('gestureNote').hidden = m !== 'instrument';
-  $('duetNote').hidden = m !== 'duet'; $('timbre').disabled = m === 'duet';
+  $('duetNote').hidden = m !== 'duet'; $('timbre').disabled = m === 'duet'; $('duetMidiRow').hidden = m !== 'duet';
   $('rules').innerHTML = (RULES[m] || []).map(([d, t]) =>
     `<div data-r="${d}"><b style="color:${DEG[d]}">${d}</b>${t}</div>`).join('') +
     (m === 'six' ? '<div class="note">“hands” = their midpoint, relative to your torso; left/right as you face the camera</div>' : '');
@@ -987,7 +995,12 @@ $('mode').onchange = () => {
 };
 // The Duet joins a running session, or leaves it. Its engine belongs to the String Octave experiment and is
 // loaded on first use; where that folder is not served the option is switched off and the six chords return.
+// The Duet's lines as MIDI when the sound route says so: through the app's MIDI output, channels 1 and 3.
+function syncDuetMidi() {
+  duet.setMidi(isDuet() && $('soundRoute').value !== 'browser' ? bytes => midi.send([bytes]) : null, $('duetMidi').value);
+}
 async function syncDuet() {
+  syncDuetMidi();
   if (!running || !isDuet()) { duet.stop(); return; }
   const session = sessionGeneration;
   try {
@@ -1294,13 +1307,26 @@ $('midiConnect').onclick = async () => {
 };
 $('midiPort').onchange = () => midi.select($('midiPort').value);
 for (const id of ['midiChannel', 'midiKind', 'soundRoute']) $(id).onchange = () => {
-  configureMidi(); if (engine.ctx) applyMix();
-  $('midiStatus').textContent = !isInstrument() ? 'Choose Anthony instrument mode for MIDI.' :
+  configureMidi(); syncDuetMidi(); if (engine.ctx) applyMix();
+  $('midiStatus').textContent = isDuet() ? ($('soundRoute').value === 'browser' ? 'MIDI off. Browser sound only.' :
+      midi.port ? 'MIDI ready. Duet: upper line on channel 1, lower line on channel 3.' : 'Select a MIDI output port.') :
+    !isInstrument() ? 'Choose Anthony instrument or Duet mode for MIDI.' :
     $('soundRoute').value === 'browser' ? 'MIDI off. Browser sound only.' :
     midi.port ? 'MIDI ready. ' + ($('midiKind').value === 'root' ? 'One root note; quality gestures do not change the MIDI note yet.' : 'All chord notes.') : 'Select a MIDI output port.';
 };
+$('duetMidi').onchange = () => syncDuetMidi();
+// A link that opens the app as it is set now (the settings of LINKED; the MIDI port is each visitor's own choice).
+$('shareLink').onclick = async () => {
+  const q = new URLSearchParams(location.search), mode = $('mode').value;
+  for (const [k, id] of Object.entries(LINKED)) { if ((k === 'rootMode' && mode !== 'instrument') || (k === 'timbre' && mode === 'duet')) q.delete(k); else if ($(id).value) q.set(k, $(id).value); else q.delete(k); }
+  const url = location.origin + location.pathname + '?' + q, b = $('shareLink'), label = b.textContent;
+  let copied = false; try { await navigator.clipboard.writeText(url); copied = true; } catch (e) {}
+  if (!copied) window.prompt('Copy this link:', url);
+  b.textContent = copied ? 'Link copied' : label; setTimeout(() => { b.textContent = label; }, 2000);
+};
 $('midiPanic').onclick = () => {
-  midi.silence(true); $('soundRoute').value = 'browser'; $('soundRoute').onchange();
+  midi.silence(true); midi.send([[0xB0, 123, 0], [0xB2, 123, 0]]);         // (and the Duet's two channels)
+  $('soundRoute').value = 'browser'; $('soundRoute').onchange();
 };
 window.addEventListener('pagehide', () => midi.silence(true));
 window.addEventListener('beforeunload', () => midi.silence(true));

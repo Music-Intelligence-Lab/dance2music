@@ -8,6 +8,9 @@
 //
 //   duet.start(ctx, dest)      load (once); a player on the app's AudioContext, its output into `dest`
 //   duet.frame(landmarks, world, W, H, ms, hands)     one tracked frame → analyzer → arranger → player
+//   duet.setMidi(send, how)    also (send: bytes => …), or no longer (null), as MIDI: the upper line on channel 1,
+//                              the lower on 3. how: 'notes' (slurred notes, any instrument) or 'bend' (one note a
+//                              bow and the pitch curve as pitch bend; the instrument's bend range must be ± 24)
 //   duet.idle()                the lines fall silent until the next frame
 //   duet.stop()                the lines end
 const ENGINE = new URL('../experiments/string-octave/', import.meta.url).href;
@@ -35,9 +38,9 @@ export class Duet {
   // the engine's modules and its list of recordings; rejects where the experiment's folder is missing
   load() {
     return this.engine ||= (async () => {
-      const [a, r, s, v] = await Promise.all(['analyze', 'arrange', 'sampler', 'versions'].map(m => import(ENGINE + m + '.js')));
+      const [a, r, s, v, m] = await Promise.all(['analyze', 'arrange', 'sampler', 'versions', 'midi'].map(x => import(ENGINE + x + '.js')));
       this.samples = await new s.Samples(ENGINE + 'samples/').init();
-      return { Analyzer: a.Analyzer, Arranger: r.Arranger, DEFAULTS: r.DEFAULTS, Player: s.Player, paramsOf: v.paramsOf };
+      return { Analyzer: a.Analyzer, Arranger: r.Arranger, DEFAULTS: r.DEFAULTS, Player: s.Player, paramsOf: v.paramsOf, MidiOut: m.MidiOut, MIDI_OPTS: m.MIDI_OPTS };
     })().catch(error => { this.engine = null; throw error; });
   }
 
@@ -54,12 +57,27 @@ export class Duet {
     player.tap.disconnect(ctx.destination); player.tap.connect(dest);      // the player wires itself to the speakers; here it joins the app's mix
     this.attach(E, player, params); return true;
   }
-  attach(E, player, params = { ...E.DEFAULTS, ...E.paramsOf('duet') }) { this.E = E; this.player = player; this.params = params; this.an = null; }
+  attach(E, player, params = { ...E.DEFAULTS, ...E.paramsOf('duet') }) { this.E = E; this.player = player; this.params = params; this.an = null; this.setMidi(this.midiSend, this.midiHow); }
+
+  // The lines as MIDI too (the experiment's own sender, through the app's MIDI output), or not (send: null).
+  // Asked before the engine is loaded, it takes effect when the lines start.
+  setMidi(send = null, how = 'notes') {
+    this.midiSend = send; this.midiHow = how;
+    if (!this.E || !this.E.MidiOut) return;
+    if (this.midi) { this.midi.stop(); this.midi.port = null; }               // what is sounding ends, on the old route
+    if (!send) return;
+    this.E.MIDI_OPTS.song = how === 'bend' ? 'bend' : 'notes';
+    this.midi = this.midi || new this.E.MidiOut();
+    // the sender asks for some messages a little later (the end of a slurred note, the note-offs of a stop)
+    this.midi.port = { send: (bytes, when) => { const wait = when ? when - performance.now() : 0; if (wait > 2) setTimeout(() => send([...bytes]), wait); else send([...bytes]); } };
+    if (this.score) { this.midi.liveStart(this.score); this.midi.live.next = this.score.notes.length; }       // from now on: not the notes already played
+  }
 
   // a new score: at the start, after idle(), when the picture changes size, and when the score has grown long
   fresh(W, H, ms) {
     this.an = new this.E.Analyzer(W, H, 'duet'); this.arr = new this.E.Arranger(this.an, this.params);
     this.score = this.arr.score; this.t0 = ms; this.player.liveStart(this.score);
+    if (this.midi && this.midi.port) this.midi.liveStart(this.score);
   }
   resting() { const C = this.score.curves, i = this.an.n - 1; return !(C.amp1[i] > EPS) && !(C.amp2[i] > EPS); }
 
@@ -72,6 +90,7 @@ export class Duet {
     const i = this.an.push(body ? landmarks.map(p => [p.x, p.y, p.visibility ?? 0]) : null, body ? world.map(p => [p.x, p.y, p.z]) : null,
       t, body ? handsOf(hands, ms) : null);
     this.arr.step(i); this.player.liveFrame(i, t);
+    if (this.midi && this.midi.port) this.midi.liveFrame(i, t);
   }
 
   // the notes the lines are on now, the upper line first ('·': at rest)
@@ -82,10 +101,11 @@ export class Duet {
   }
 
   // no frames are coming (the page is hidden): silence; the next frame starts a new score
-  idle() { if (this.player) this.player.stop(); this.an = null; }
+  idle() { if (this.player) this.player.stop(); if (this.midi) this.midi.stop(); this.an = null; }
 
   stop() {
     this.gen++; const p = this.player; this.player = null; this.an = this.arr = this.score = null;
+    if (this.midi) this.midi.stop();
     if (!p) return;
     p.stop();                                                    // the lines end; the hall rings out, then the player is let go
     if (p.tap) setTimeout(() => { try { p.tap.disconnect(); } catch (e) {} }, 4000);
