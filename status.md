@@ -1,5 +1,31 @@
 # Project Status
 
+## 2026-12-14 – Share a Dance2Music Live setup by URL
+
+- Implemented and verified locally. **Copy settings link** captures the 14
+  supported settings and points to the public Live page, including when used
+  from localhost or the Mac app. The address bar follows edits without adding
+  history entries. A denied clipboard write shows the selected URL.
+- Linked settings take effect before playback and preserve saved preferences.
+  Camera scenes wait for **Start**. Reloading an entry where the user chose
+  File keeps that choice local. Public Magenta links select None and explain
+  the Mac app requirement. Editing a built-in mapping removes its preset
+  parameter until the mapping matches again. Custom mappings use Export/Import.
+- The Python reference and browser use the same settings schema. Five Python
+  tests and 13 subtests passed, along with all 85 Live JavaScript unit tests.
+  Ruff lint, formatting and mypy passed on the new Python files.
+- Two isolated Chrome 147 profiles with conflicting preferences shared and
+  reloaded hidden sphere, glass pad, Floor Piano and Rhythm. The test served
+  the public URL from the local checkout. It also passed keyboard and slider
+  changes, preset edits and restoration, partial and malformed links, the
+  clipboard fallback and the Magenta fallback. With synthetic pose input and
+  real Web Audio, hand distance drove the instrument with zero sphere draws.
+- The broader launcher and layout suites each hit an existing failure, also
+  reproduced on unchanged HEAD. The launcher expects Magenta help to be visible
+  inside a closed section. The layout suite produced a recording ZIP and timed
+  out waiting for Chrome's automatic download event. Public deployment and a
+  new Mac app release are outside this local implementation.
+
 ## 2026-12-02 - String Octave: the Duet no longer cuts out; MIDI port mid-session; resizable picture
 
 - State: Branch experiments/string-octave-steady; pushed and merged the same day.

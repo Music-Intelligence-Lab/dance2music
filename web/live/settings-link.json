@@ -1,0 +1,20 @@
+{
+  "sphere": {"store": "sphereShow", "values": ["fire", "light", "off"]},
+  "mirror": {"store": "mirror", "values": {"on": "1", "off": "0"}},
+  "scene": {"store": "sceneMode", "values": ["none", "models", "percussion-kit", "percussion-hand", "percussion-metal", "magenta", "floor-piano"]},
+  "piano-listening": {"store": "pianoListening", "values": ["piano-only", "piano-body"]},
+  "piano-keys": {"store": "pianoNearCamera", "values": {"near": true, "far": false}},
+  "harmony": {"store": "mode", "values": ["instrument", "six", "fingers", "twofive", "twofive_alt", "fixed", "spectral"]},
+  "root": {"store": "rootMode", "values": ["interval", "midpoint"]},
+  "timbre": {"store": "timbre", "values": ["native", "saw", "strings", "glass", "organ", "choir"]},
+  "drums": {"store": "drums", "values": ["off", "bounce", "hits", "hits+bounce", "body"]},
+  "accent": {"store": "accent", "values": ["down", "up"]},
+  "sync": {"store": "syncOff", "range": [-200, 200, 5]},
+  "hands": {"store": "handMode", "values": ["off", "far", "near"]},
+  "energy": {"store": "energyS", "range": [0.5, 12, 0.5]},
+  "preset": {"store": "mapping", "values": {
+    "moving-sound": "Moving = sound", "sphere": "Sphere", "sphere-gentle": "Sphere, gentle",
+    "sphere-vowel": "Sphere + vowel", "pad-floor": "Pad floor", "agitation": "Agitation",
+    "sculpt": "Sculpt", "hands": "Hands", "rhythm": "Rhythm"
+  }}
+}

@@ -140,7 +140,12 @@
 </main>
 <aside aria-label="Live controls">
 <section id="essentials" aria-label="Essentials">
-  <header><h1>Dance2Music Live</h1><p class="sub">Move. Make music.</p></header>
+  <header class="live-heading">
+    <div><h1>Dance2Music Live</h1><p class="sub">Move. Make music.</p></div>
+    <button id="copySettingsLink" type="button" disabled>Copy settings link</button>
+  </header>
+  <div class="status" id="shareStatus" role="status"></div>
+  <input id="settingsLink" type="url" aria-label="Settings link" readonly hidden>
   <label>Source <select id="source"><option value="camera">Camera</option>
     <option value="file">Video file</option></select></label>
   <label id="camRow">Camera <select id="cam"><option value="">Allow camera when you start</option></select></label>

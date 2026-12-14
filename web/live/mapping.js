@@ -104,6 +104,18 @@ export function applyPreset(name, custom = {}) {
   return m;
 }
 
+const builtInMappings = Object.keys(PRESETS).map(name => [name, applyPreset(name)]);
+
+// Compare every effective control, including the defaults a preset inherits.
+export function builtInPresetName(mapping) {
+  for (const [name, preset] of builtInMappings) {
+    const matches = Object.entries(preset).every(([destination, controls]) =>
+      Object.entries(controls).every(([field, value]) => mapping[destination]?.[field] === value));
+    if (matches) return name;
+  }
+  return null;
+}
+
 const clip = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 // every destination's value for these features

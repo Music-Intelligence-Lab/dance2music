@@ -3,6 +3,10 @@ body { grid-template-columns: minmax(0, 1fr) 370px; }
 aside { padding: 0 16px 24px; scroll-padding-top: var(--session-height, 140px); }
 #essentials { padding-top: 16px; }
 header .sub { margin: 3px 0 14px; }
+.live-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 10px; }
+.live-heading .sub { margin-bottom: 0; }
+#shareStatus, #settingsLink { margin: 0 0 8px; }
+#settingsLink { width: 100%; padding: 7px; font: inherit; }
 select, input, button { min-width: 0; }
 select, input[type=file], button, summary { min-height: 44px; }
 input[type=range] { min-height: 36px; margin: 0; }

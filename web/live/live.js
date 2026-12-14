@@ -2,7 +2,8 @@
 import { Features, P, EDGES, J, PART_J, PARTS } from './features.js';
 import { ChordFollower, H as HP } from './harmony.js';
 import { Engine } from './audio.js';
-import { SOURCES, DESTS, PRESETS, defaults, applyPreset, evaluate } from './mapping.js';
+import { SOURCES, DESTS, PRESETS, defaults, applyPreset, builtInPresetName, evaluate } from './mapping.js';
+import { parseSettings, validSetting, initSettingsLink } from './settings-link.js';
 import { Bounce } from './bounce.js';
 import { Hands, GESTURES, HAND_EDGES } from './hands.js';
 import { Recorder } from './recorder.js';
@@ -31,7 +32,9 @@ const MODEL = m => `https://storage.googleapis.com/mediapipe-models/pose_landmar
 const LOCAL = 'vendor/mediapipe/';       // `python live.py --offline` fills this
 
 const $ = id => document.getElementById(id);
+const {linked, requested: hasSettingsLink} = parseSettings(location.search);
 const magentaAvailability = await availability();
+let explainLinkedMagenta = linked.sceneMode === 'magenta' && !magentaAvailability.available;
 const magentaOption = $('sceneMode').querySelector('[value="magenta"]');
 if (magentaAvailability.mobile) magentaOption.remove();
 else if (!magentaAvailability.available) {
@@ -46,6 +49,11 @@ const store = {
   get(k, d) { try { const x = localStorage.getItem('d2m:' + k); return x === null ? d : JSON.parse(x); } catch (e) { return d; } },
   set(k, x) { try { localStorage.setItem('d2m:' + k, JSON.stringify(x)); } catch (e) {} },
 };
+
+function initialSetting(key, fallback) {
+  const value = linked[key] ?? store.get(key, fallback);
+  return validSetting(key, value) ? value : fallback;
+}
 
 let vision = null, landmarker = null, landmarkerKey = '', stream = null, running = false;
 let poseModel = null, modelGeneration = 0, currentSource = null;
@@ -65,9 +73,9 @@ const feats = new Features(), engine = new Engine();
 const piano = new PianoPlayer(engine);
 const midi = new MidiOutput({ notify: midiStatus });
 const phone = new URLSearchParams(location.search).has('phone');
-const initialMode = store.get('mode', phone ? 'instrument' : 'six');
+const initialMode = initialSetting('mode', phone ? 'instrument' : 'six');
 let follower = new ChordFollower(['instrument', 'spectral'].includes(initialMode) ? 'six' : initialMode);
-const instrument = new InstrumentController({ root_mode: store.get('rootMode', 'interval') });
+const instrument = new InstrumentController({ root_mode: initialSetting('rootMode', 'interval') });
 const instrumentFrames = new InstrumentFrames();
 const midiSpan = new MidiSpan();
 let lastInstrument = null, controllerMs = 0;
@@ -311,13 +319,13 @@ function lockSessionOptions() {
     : percussion ? 'Tap an instrument with any body part to play.'
     : $('sceneMode').value === 'magenta' ? 'Move closer to a prompt to change the music.'
     : 'Drag objects to move them. Tap with a hand or foot to play.';
-  $('sceneNote').textContent = $('source').value === 'camera'
+  $('sceneNote').textContent = explainLinkedMagenta ? 'Google Magenta requires the Mac app. Scene is set to None.'
+    : $('source').value === 'camera'
     ? running || starting ? 'Stop to change the scene.' : 'Choose a scene, then Start.' : 'Scenes need a live camera.';
 }
 async function start() {
   if (starting || running || stopping) return;
   $('sceneMode').value = availableScene($('sceneMode').value, magentaAvailability.available);
-  store.set('sceneMode', $('sceneMode').value);
   scene.setMode($('sceneMode').value);
   const generation = ++sessionGeneration;
   lastF = null;
@@ -538,16 +546,14 @@ function gestureActions(t) {
     if (a === 'drumsOn') drumsEnabled = true;
     else if (a === 'drumsOff') drumsEnabled = false;
     else if (a === 'drumsToggle') drumsEnabled = !drumsEnabled;
-    else if (a === 'nextPreset') { const names = Object.keys(PRESETS), i = (names.indexOf(lastPreset) + 1) % names.length;
-      lastPreset = names[i]; mapping = applyPreset(lastPreset, custom); mapChanged(); }
+    else if (a === 'nextPreset') { const names = Object.keys(PRESETS), i = (names.indexOf($('preset').value) + 1) % names.length;
+      mapping = applyPreset(names[i]); mapChanged(); }
     else if (a === 'nextMode') { const ms = ['six', 'fingers', 'twofive', 'twofive_alt', 'fixed'];
-      $('mode').value = ms[(ms.indexOf($('mode').value) + 1) % ms.length]; $('mode').onchange(); }
+      $('mode').value = ms[(ms.indexOf($('mode').value) + 1) % ms.length]; $('mode').dispatchEvent(new Event('change')); }
     else if (a === 'mute') engine.masterLevel(engine.master && engine.master.gain.value > 0 ? 0 : mix.master.vol);
     gestureLog = `${side === 'L' ? 'left' : 'right'} ${g.replace('_', ' ')} → ${ACTIONS.find(x => x[0] === a)[1]}`;
   }
 }
-let lastPreset = 'Moving = sound';
-
 const mirror = () => $('mirror').value === '1';
 const scenePointer=new ScenePointerControls(cv,scene,{mirror,onHint:message=>{
   $('sceneDragStatus').textContent=message;$('sceneDragStatus').hidden=!message;
@@ -830,15 +836,17 @@ applySens();
 
 // ── mapping matrix ──────────────────────────────────────────────────
 const custom = store.get('customPresets', {});
-let mapping = store.get('mapping', null) || defaults();
+let mapping = linked.mapping ? applyPreset(linked.mapping) : store.get('mapping', null) || defaults();
 for (const [k, d] of Object.entries(defaults())) mapping[k] = { ...d, ...(mapping[k] || {}) };
-let drumMode = store.get('drums', 'groove');
+// The retired hits+groove option still triggered hits in the current engine.
+let drumMode = initialSetting('drums', store.get('drums', null) === 'hits+groove' ? 'hits' : 'off');
 const fmt = (d, x) => d.log ? Math.round(x) : +(+x).toFixed(2);
 
 function presetList() {
   $('preset').innerHTML = '<option value="">choose a preset…</option>' +
     [...Object.keys(PRESETS), ...Object.keys(custom).map(k => k)].map(k =>
       `<option value="${k}">${k}${custom[k] ? ' (yours)' : ''}</option>`).join('');
+  $('preset').value = builtInPresetName(mapping) || '';
 }
 function renderMapping() {
   const opts = sel => SOURCES.map(([k, n]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${n}</option>`).join('');
@@ -863,6 +871,8 @@ function renderMapping() {
 }
 function mapChanged(rerender = true) {
   store.set('mapping', mapping);
+  $('preset').value = builtInPresetName(mapping) || '';
+  updateSettingsAddress();
   if (mapping['pad.level'].lo > 0) store.set('floorOn', mapping['pad.level'].lo);
   if (rerender) { const open = [...document.querySelectorAll('#map details[open] [data-f=src]')].map(e => e.dataset.k);
     renderMapping();
@@ -873,8 +883,9 @@ $('map').addEventListener('change', e => {
   mapping[k][fld] = fld === 'src' ? e.target.value : fld === 'inv' ? e.target.checked : +e.target.value;
   mapChanged(fld === 'src');
 });
-$('preset').onchange = () => { const n = $('preset').value; if (!n) return;
-  mapping = applyPreset(n, custom); mapChanged(); $('preset').value = ''; status('preset: ' + n); };
+$('preset').onchange = () => { const n = $('preset').value;
+  if (!n) { $('preset').value = builtInPresetName(mapping) || ''; return; }
+  mapping = applyPreset(n, custom); mapChanged(); status('preset: ' + n); };
 $('savePreset').onclick = () => { const n = prompt('Name for this mapping'); if (!n) return;
   custom[n] = JSON.parse(JSON.stringify(mapping)); store.set('customPresets', custom); presetList(); };
 $('exportMap').onclick = () => { const a = document.createElement('a');
@@ -885,14 +896,14 @@ $('importMap').onchange = async () => { const f = $('importMap').files[0]; if (!
   try { const m = JSON.parse(await f.text()); for (const k of Object.keys(DESTS)) if (m[k]) mapping[k] = { ...mapping[k], ...m[k] };
         mapChanged(); } catch (e) { status('could not read that mapping'); } };
 $('drumMode').value = drumMode;
-$('timbre').value = store.get('timbre', initialMode === 'instrument' ? 'native' : 'saw'); engine.timbre = $('timbre').value;
+$('timbre').value = initialSetting('timbre', initialMode === 'instrument' ? 'native' : 'saw'); engine.timbre = $('timbre').value;
 $('timbre').onchange = () => { store.set('timbre', $('timbre').value); engine.setTimbre($('timbre').value); };
-$('sphereShow').value = store.get('sphereShow', 'fire');
+$('sphereShow').value = initialSetting('sphereShow', 'fire');
 $('sphereShow').onchange = () => store.set('sphereShow', $('sphereShow').value);
-$('syncOff').value = store.get('syncOff', 0); $('syncV').textContent = $('syncOff').value + ' ms';
+$('syncOff').value = initialSetting('syncOff', 0); $('syncV').textContent = $('syncOff').value + ' ms';
 $('syncOff').oninput = () => { store.set('syncOff', +$('syncOff').value); $('syncV').textContent = $('syncOff').value + ' ms'; };
-$('accent').value = store.get('accent', 'down'); $('accent').onchange = () => store.set('accent', $('accent').value);
-$('handMode').value = store.get('handMode', 'off');
+$('accent').value = initialSetting('accent', 'down'); $('accent').onchange = () => store.set('accent', $('accent').value);
+$('handMode').value = initialSetting('handMode', 'off');
 $('handMode').onchange = async () => { store.set('handMode', $('handMode').value);
   if (running && vision) { status('loading hand model…');
     const restartMagenta=magenta.active,session=sessionGeneration;
@@ -906,34 +917,39 @@ $('gestures').innerHTML = GESTURES.map(gname => `<label for="gesture-${gname}">$
 $('gestures').onchange = e => { const gname = e.target.dataset.g; if (!gname) return;
   actions[gname] = e.target.value; store.set('actions', actions); };
 $('drumMode').onchange = () => { drumMode = $('drumMode').value; store.set('drums', drumMode); };
-$('energyS').value = store.get('energyS', 3); P.energyS = +$('energyS').value;
+$('energyS').value = initialSetting('energyS', 3); P.energyS = +$('energyS').value;
 $('energyV').textContent = P.energyS + ' s';
 $('energyS').oninput = () => { P.energyS = +$('energyS').value; store.set('energyS', P.energyS);
   $('energyV').textContent = P.energyS + ' s'; };
 presetList(); renderMapping();
 
 // ── controls ────────────────────────────────────────────────────────
-for (const id of ['mode', 'model', 'res', 'mirror', 'source']) {
+for (const id of ['model', 'res', 'source']) {
   const saved = store.get(id, null); if (saved !== null) $(id).value = saved;
 }
 $('mode').value = initialMode;
+$('mirror').value = initialSetting('mirror', '1');
+const requestedScene = linked.sceneMode ?? sceneMode(store.get('sceneMode', null), store.get('sceneObjects', false));
+const selectedScene = availableScene(requestedScene, magentaAvailability.available);
+if (linked.sceneMode && selectedScene !== 'none') $('source').value = 'camera';
 if (phone) {
   $('source').value = 'camera'; $('model').value = 'lite'; $('res').value = '640x480';
   $('cam').innerHTML = '<option value="facing:environment">rear camera</option><option value="facing:user">front camera</option>';
   $('cam').value = 'facing:environment';
 }
+if (history.state?.d2mFileSource) $('source').value = 'file';
 $('camRow').hidden = $('source').value !== 'camera'; $('fileRow').hidden = $('source').value !== 'file';
-$('sceneMode').value = availableScene(sceneMode(store.get('sceneMode', null), store.get('sceneObjects', false)), magentaAvailability.available);
-store.set('sceneMode', $('sceneMode').value);
+$('sceneMode').value = selectedScene;
+if (!hasSettingsLink) store.set('sceneMode', selectedScene);
 scene.setMode($('sceneMode').value);
-$('pianoListening').value=store.get('pianoListening','piano-only')==='piano-body'?'piano-body':'piano-only';
+$('pianoListening').value=initialSetting('pianoListening','piano-only');
 piano.listening=$('pianoListening').value;
 $('pianoListening').onchange=()=>{store.set('pianoListening',$('pianoListening').value);piano.setListening($('pianoListening').value,sceneWanted()&&$('sceneMode').value==='floor-piano');recordConfiguration();};
-$('pianoNearCamera').checked=store.get('pianoNearCamera',true)!==false;
+$('pianoNearCamera').checked=initialSetting('pianoNearCamera',true);
 scene.setPianoNearCamera($('pianoNearCamera').checked);
 $('pianoNearCamera').onchange=()=>{scenePointer.cancel();store.set('pianoNearCamera',$('pianoNearCamera').checked);scene.setPianoNearCamera($('pianoNearCamera').checked);};
 scene.mirror=$('mirror').value==='1';
-$('sceneMode').onchange = () => { $('sceneMode').value=availableScene($('sceneMode').value,magentaAvailability.available);store.set('sceneMode', $('sceneMode').value);scene.setMode($('sceneMode').value);lockSessionOptions(); };
+$('sceneMode').onchange = () => { explainLinkedMagenta = false; $('sceneMode').value=availableScene($('sceneMode').value,magentaAvailability.available);store.set('sceneMode', $('sceneMode').value);scene.setMode($('sceneMode').value);lockSessionOptions(); };
 $('sceneDebug').onchange = () => { scene.debug = $('sceneDebug').checked; $('sceneTouchHelp').hidden=!scene.debug;recordConfiguration(); };
 $('sceneTouch').checked = store.get('sceneTouch',true); scene.setTouchEnabled($('sceneTouch').checked);
 $('sceneTouch').onchange = () => { store.set('sceneTouch',$('sceneTouch').checked);scene.setTouchEnabled($('sceneTouch').checked);recordConfiguration(); };
@@ -968,7 +984,7 @@ $('mode').onchange = () => {
   instrument.reset(); instrumentFrames.reset(); midiSpan.reset(); lastInstrument = null; sparks = []; sparkGroups = {};
   hands.instrument = isInstrument(); hands.L.reset(); hands.R.reset();
   if (isInstrument() && $('handMode').value === 'off') { $('handMode').value = 'far'; $('handMode').onchange(); }
-  if (store.get('timbre', null) === null) {
+  if (!linked.timbre && store.get('timbre', null) === null) {
     $('timbre').value = isInstrument() ? 'native' : 'saw'; engine.setTimbre($('timbre').value);
   }
   showRules(); instrumentReadout(); configureMidi(); syncSpectral();
@@ -976,7 +992,7 @@ $('mode').onchange = () => {
   recordConfiguration();
 };
 hands.instrument = isInstrument();
-if (isInstrument() && $('handMode').value === 'off') $('handMode').value = 'far';
+if (isInstrument() && !linked.handMode && $('handMode').value === 'off') $('handMode').value = 'far';
 $('rootMode').value = instrument.root_mode;
 $('rootMode').onchange = () => { instrument.setRootMode($('rootMode').value); store.set('rootMode', instrument.root_mode); instrumentReadout(); };
 $('mergeBall').onclick = () => { instrument.merge(); sparks = []; sparkGroups = {}; };
@@ -1056,10 +1072,10 @@ document.addEventListener('keydown', e => {
   if (e.key === ' ' && e.target.closest('button, summary, a')) return;
   if (e.key === ' ') { e.preventDefault(); running || starting ? stop() : start(); }
   else if (e.key === 'r') { if (isInstrument()) $('resetInstrument').click(); else if (running) toggleRecord(); }
-  else if (e.key === 't' && isInstrument()) { instrument.toggleRootMode(); $('rootMode').value = instrument.root_mode; $('rootMode').onchange(); }
+  else if (e.key === 't' && isInstrument()) { instrument.toggleRootMode(); $('rootMode').value = instrument.root_mode; $('rootMode').dispatchEvent(new Event('change')); }
   else if (e.key === 'f') togglePerformance();
   else if (e.key === 'Escape' && document.body.classList.contains('perf')) togglePerformance(false);
-  else if ('12345'.includes(e.key)) { $('mode').value = ['six', 'fingers', 'twofive', 'twofive_alt', 'fixed'][+e.key - 1]; $('mode').onchange(); }
+  else if ('12345'.includes(e.key)) { $('mode').value = ['six', 'fingers', 'twofive', 'twofive_alt', 'fixed'][+e.key - 1]; $('mode').dispatchEvent(new Event('change')); }
   else if (e.key === 'm') { if (isInstrument()) $('mergeBall').click();
     else engine.masterLevel(engine.master && engine.master.gain.value > 0 ? 0 : mix.master.vol); }
 });
@@ -1239,7 +1255,7 @@ function recTick() {
 $('rec').onclick = () => toggleRecord();
 // Local integrity verification is asynchronous. Do not accept a scene or
 // Start click before saved settings and their event handlers are installed.
-$('sceneMode').disabled = false;
+const updateSettingsAddress = initSettingsLink(() => builtInPresetName(mapping));
 $('go').disabled = false;
 document.body.dataset.ready = 'true';
 status('Ready to start');

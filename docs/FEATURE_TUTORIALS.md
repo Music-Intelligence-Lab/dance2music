@@ -2,6 +2,7 @@
 
 The browser translation is now available locally:
 
+- [Share a Live setup](#share-a-live-setup)
 - [Pair watches or M5StickS3 units in Live](#pair-watches-or-m5sticks3-units-in-live)
 - [Play Spectral Bass in Live](#play-spectral-bass-in-live)
 - [Play the instrument in JavaScript](#play-anthonys-instrument-in-the-browser)
@@ -20,6 +21,24 @@ Start here for the current native Python instrument:
 - [Play one note in Ableton](#play-one-root-note-in-ableton)
 - [Safari website MIDI through your Mac's IAC ports](#safari-on-macos-iac-midi)
 - [Run on macOS](#native-instrument-on-macos)
+
+## Share a Live setup
+
+Choose **Sphere → hidden**, **Pad timbre → glass**, **Scene → Floor Piano** and
+the **Rhythm** movement preset. Set **Listening** to **Piano + body music** if
+you want to hear the glass pad alongside the keys. Click **Copy settings link**
+beside the page title. It copies a public Live URL even from the Mac app or
+localhost. If the browser blocks clipboard access, copy the selected text.
+
+The link captures the controls as they are when you copy it. Your friend opens
+it and presses **Start** when ready. Opening it keeps their saved preferences.
+On the public site you can also copy the address bar. To write a partial link,
+append `?sphere=off&timbre=glass&scene=floor-piano&preset=rhythm` to the Live
+page address. Use just `?sphere=off` to change only the sphere.
+
+Editing a built-in mapping removes its preset from the link. Use **Export** and
+**Import** to share that custom mapping. Camera choices, files, MIDI ports and
+paired sensors stay on each device.
 
 ## Pair watches or M5StickS3 units in Live
 
