@@ -8,6 +8,7 @@ are permitted. This is development-machine evidence, not clean-Mac acceptance.
 import argparse
 import json
 import os
+import plistlib
 import selectors
 import subprocess
 import sys
@@ -48,6 +49,17 @@ def main() -> None:
         subprocess.run(["ditto", str(args.app.resolve()), str(relocated)], check=True)
         subprocess.run(["codesign", "--verify", "--deep", "--strict", str(relocated)], check=True)
         contents = relocated / "Contents"
+        if args.mrt3:
+            info = plistlib.loads((contents / "Info.plist").read_bytes())
+            version = json.loads((contents / "Resources/build.json").read_text())["version"]
+            assert info["CFBundleShortVersionString"] == info["CFBundleVersion"] == version
+            assert info["LSMultipleInstancesProhibited"] is True
+            assert [entry["CFBundleURLSchemes"] for entry in info["CFBundleURLTypes"]] == [
+                ["dance2music"]
+            ]
+            schema = contents / "Resources/web/live/settings-link.json"
+            assert schema.read_bytes() == (ROOT / "web/live/settings-link.json").read_bytes()
+            print(f"PASS Dance2Music {version} URL registration and settings schema", flush=True)
         # No Python/Homebrew executable search path and no usable upstream
         # network path; the packaged process must use only its own resources.
         environment = {

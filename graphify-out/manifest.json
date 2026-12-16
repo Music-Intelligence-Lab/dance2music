@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "web/live/live.js": {
-    "mtime": 1797421582.090667,
-    "seen": 1797422820.3574882,
-    "ast_hash": "07c4b06175d82294be87940ba9e9aac7",
+    "mtime": 1797424990.3450043,
+    "seen": 1797426708.615861,
+    "ast_hash": "49dd2e04d338683b723e8d94dac43569",
     "semantic_hash": ""
   },
   "web/live/mapping.js": {
@@ -300,9 +300,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797422281.147996,
-    "seen": 1797422820.357533,
-    "ast_hash": "4696816a0afc77738dbffe7210b52e30",
+    "mtime": 1797426474.0444746,
+    "seen": 1797426708.615911,
+    "ast_hash": "445072fd44ef93dae64c4ca48f781886",
     "semantic_hash": ""
   },
   "requirements.txt": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "web/live/index.html": {
-    "mtime": 1797420619.949068,
-    "seen": 1797422820.357565,
-    "ast_hash": "9edd676871f90680e767fdb4d6cbbca1",
+    "mtime": 1797424908.4311366,
+    "seen": 1797426708.615947,
+    "ast_hash": "752c57053e2ad76f31e065ccd3699ca2",
     "semantic_hash": ""
   },
   "web/methods.html": {
@@ -468,9 +468,9 @@
     "semantic_hash": ""
   },
   "status.md": {
-    "mtime": 1797422513.5551844,
-    "seen": 1797422820.357558,
-    "ast_hash": "92607e806c7ad643eaaa1c2fa1e6cd85",
+    "mtime": 1797422911.2171621,
+    "seen": 1797426708.6159391,
+    "ast_hash": "4542309320585665626fd93857397554",
     "semantic_hash": ""
   },
   "graphify-out/memory/query_20261005_044808_continue_working_where_you_last_stopped_yesterday.md": {
@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "docs/FEATURE_TUTORIALS.md": {
-    "mtime": 1797422109.7527213,
-    "seen": 1797422820.357535,
-    "ast_hash": "30c78bdd1d46ad4006f1a2f5a672bb14",
+    "mtime": 1797426474.0440238,
+    "seen": 1797426708.615913,
+    "ast_hash": "bcc1a0246cd8c96c519e4bae853758f0",
     "semantic_hash": ""
   },
   "docs/explanation.md": {
@@ -750,9 +750,9 @@
     "semantic_hash": ""
   },
   "magenta_runtime.py": {
-    "mtime": 1797421582.0908983,
-    "seen": 1797422820.357384,
-    "ast_hash": "1e3a1b2dcefb30cc9aca921150ca8476",
+    "mtime": 1797426135.2492492,
+    "seen": 1797426708.6157398,
+    "ast_hash": "9f268c85ed6d59300d8a9eb1fa25ff5b",
     "semantic_hash": ""
   },
   "native/magenta/helper.cpp": {
@@ -774,15 +774,15 @@
     "semantic_hash": ""
   },
   "packaged_backend.py": {
-    "mtime": 1797418874.6244488,
-    "seen": 1797422820.3573902,
-    "ast_hash": "aebcec35afbf55eb4b4543cd0bdafb6b",
+    "mtime": 1797426229.237798,
+    "seen": 1797426708.615747,
+    "ast_hash": "30bfb7d978de69702561d74e2ccddc8f",
     "semantic_hash": ""
   },
   "packaging/macos/Dance2Music.swift": {
-    "mtime": 1796021981.1837187,
-    "seen": 1797422820.357391,
-    "ast_hash": "6ada7d26827ab2b21ddb1e6466445018",
+    "mtime": 1797425311.0867846,
+    "seen": 1797426708.6157482,
+    "ast_hash": "f36740d0474b6519f5c9d42ac07ceb90",
     "semantic_hash": ""
   },
   "packaging/macos/bootstrap.py": {
@@ -792,9 +792,9 @@
     "semantic_hash": ""
   },
   "packaging/macos/build.py": {
-    "mtime": 1797418879.9758167,
-    "seen": 1797422820.3573918,
-    "ast_hash": "6d5fe9317e22c27df0c91f4423e367ba",
+    "mtime": 1797424835.5623374,
+    "seen": 1797426708.6157498,
+    "ast_hash": "b57628e2edf0273ee0e8584ad04f4d90",
     "semantic_hash": ""
   },
   "packaging/macos/notarize.py": {
@@ -810,9 +810,9 @@
     "semantic_hash": ""
   },
   "packaging/macos/release_link.py": {
-    "mtime": 1796021981.18437,
-    "seen": 1797422820.357394,
-    "ast_hash": "7f61d43ac52dfde9aa314ef6c97d9934",
+    "mtime": 1797424521.6088572,
+    "seen": 1797426708.615753,
+    "ast_hash": "479c410afd3061a62edf2ae7bf561c63",
     "semantic_hash": ""
   },
   "packaging/macos/toolchain.json": {
@@ -930,9 +930,9 @@
     "semantic_hash": ""
   },
   "tests/test_browser_launcher.py": {
-    "mtime": 1796021981.1890738,
-    "seen": 1797422820.357415,
-    "ast_hash": "b1e5d0597b768342571d86c4b5061893",
+    "mtime": 1797425647.815614,
+    "seen": 1797426708.615776,
+    "ast_hash": "428292e4c2e5be0c96d87ab92a8d8d8c",
     "semantic_hash": ""
   },
   "tests/test_browser_live_layout.py": {
@@ -1056,15 +1056,15 @@
     "semantic_hash": ""
   },
   "tests/test_packaged_app.py": {
-    "mtime": 1797419960.9298003,
-    "seen": 1797422820.3574378,
-    "ast_hash": "ab1c12dffadad5c8800a7aa191e47253",
+    "mtime": 1797424855.1263523,
+    "seen": 1797426708.6158028,
+    "ast_hash": "eebdeb895a1ed29c2ddc17449c74e1de",
     "semantic_hash": ""
   },
   "tests/test_packaged_backend.py": {
-    "mtime": 1797418849.4766989,
-    "seen": 1797422820.3574378,
-    "ast_hash": "ed083bea6fc369fb0e4f5bdc8d95bda3",
+    "mtime": 1797426229.238025,
+    "seen": 1797426708.615804,
+    "ast_hash": "e51ac03c4dc6b412aff7d850581b529b",
     "semantic_hash": ""
   },
   "tests/test_packaged_browser.py": {
@@ -1080,9 +1080,9 @@
     "semantic_hash": ""
   },
   "tests/test_release_link.py": {
-    "mtime": 1796021981.192337,
-    "seen": 1797422820.357441,
-    "ast_hash": "5d1ffc95bc47f1b6da4fbe8b5dda6ca3",
+    "mtime": 1797424537.4974763,
+    "seen": 1797426708.6158059,
+    "ast_hash": "0ccfd44097149122181b5c852045660d",
     "semantic_hash": ""
   },
   "tests/test_scene_assets.py": {
@@ -1230,9 +1230,9 @@
     "semantic_hash": ""
   },
   "web/live/app-availability.js": {
-    "mtime": 1796021981.210787,
-    "seen": 1797422820.357478,
-    "ast_hash": "23639f36cf9d7f05175d9caf6149dcb4",
+    "mtime": 1797424990.3445208,
+    "seen": 1797426708.615849,
+    "ast_hash": "b42078261ea489e8712191a003781709",
     "semantic_hash": ""
   },
   "web/live/app-release.json": {
@@ -1470,9 +1470,9 @@
     "semantic_hash": ""
   },
   "docs/google-magenta.md": {
-    "mtime": 1797422513.5382168,
-    "seen": 1797422820.357538,
-    "ast_hash": "6c6aabaa97b972f27302c9ac386e97b1",
+    "mtime": 1797426474.044284,
+    "seen": 1797426708.615916,
+    "ast_hash": "051006f3d4a003115d7e307b9dfb9a97",
     "semantic_hash": ""
   },
   "native/magenta/CMakeLists.txt": {
@@ -1482,9 +1482,9 @@
     "semantic_hash": ""
   },
   "packaging/macos/README.md": {
-    "mtime": 1797422289.9121377,
-    "seen": 1797422820.357544,
-    "ast_hash": "88039e0f6187222ae3dfdf69cf25d8a4",
+    "mtime": 1797426474.0447962,
+    "seen": 1797426708.615923,
+    "ast_hash": "8e33c433ac8c70c4b4933c3b842af30b",
     "semantic_hash": ""
   },
   "packaging/macos/THIRD_PARTY.md": {
@@ -1494,9 +1494,9 @@
     "semantic_hash": ""
   },
   "packaging/macos/release-notes.md": {
-    "mtime": 1797419061.6277494,
-    "seen": 1797422820.357545,
-    "ast_hash": "0cddcbda4d98ea4dc79426faf6464ac2",
+    "mtime": 1797426474.044606,
+    "seen": 1797426708.615925,
+    "ast_hash": "61eac0668d880f358844d2bf19fcc915",
     "semantic_hash": ""
   },
   "requirements/midi.txt": {
@@ -1722,9 +1722,9 @@
     "semantic_hash": ""
   },
   "web/live/presentation.css": {
-    "mtime": 1797247415.6157346,
-    "seen": 1797422820.357499,
-    "ast_hash": "3c2d741b2b2bd24a031483ac7c66ed9d",
+    "mtime": 1797424908.4312952,
+    "seen": 1797426708.615873,
+    "ast_hash": "8cda102f354020138f4b67a71f112fa6",
     "semantic_hash": ""
   },
   "web/live/recording-profile.js": {
@@ -1776,9 +1776,9 @@
     "semantic_hash": ""
   },
   "web/live/settings-link.js": {
-    "mtime": 1797248234.2029343,
-    "seen": 1797422820.3575108,
-    "ast_hash": "4a70e2f88fcc0942c35f9ddb1ad21b64",
+    "mtime": 1797424908.430894,
+    "seen": 1797426708.6158872,
+    "ast_hash": "cb4b35f42fe3c5f7226f532e2b19ac31",
     "semantic_hash": ""
   },
   "web/live/settings-link.json": {
@@ -1788,9 +1788,9 @@
     "semantic_hash": ""
   },
   "web/settings_link.py": {
-    "mtime": 1797247069.8996575,
-    "seen": 1797422820.357516,
-    "ast_hash": "e639369a3d8c34ca4538105535960ac0",
+    "mtime": 1797424522.31315,
+    "seen": 1797426708.615892,
+    "ast_hash": "b79ba404a3b02c31601e7604ff343198",
     "semantic_hash": ""
   },
   "native/mrt3/helper.cpp": {
@@ -1836,15 +1836,15 @@
     "semantic_hash": ""
   },
   "tests/test_browser_mrt3.py": {
-    "mtime": 1797421965.0907128,
-    "seen": 1797422820.357418,
-    "ast_hash": "5f07562642e6071b5e2b595424919e3b",
+    "mtime": 1797425683.0326996,
+    "seen": 1797426708.61578,
+    "ast_hash": "db102b735be535bce8a017a1f589aae0",
     "semantic_hash": ""
   },
   "tests/test_mrt3_bridge.py": {
-    "mtime": 1797420093.7761648,
-    "seen": 1797422820.357435,
-    "ast_hash": "52c72a0ff9e3144cf317129830f07f97",
+    "mtime": 1797426135.2494378,
+    "seen": 1797426708.615799,
+    "ast_hash": "8934bbced2126b0812d7891139aac322",
     "semantic_hash": ""
   },
   "tests/test_mrt3_native.py": {
@@ -1866,9 +1866,9 @@
     "semantic_hash": ""
   },
   "web/live/mrt3-stream.js": {
-    "mtime": 1797421582.0903306,
-    "seen": 1797422820.357494,
-    "ast_hash": "9f9fa642a209b16972148e077cd33528",
+    "mtime": 1797424855.1265166,
+    "seen": 1797426708.6158679,
+    "ast_hash": "b8f96f8334f668bfc5883ffb098859ff",
     "semantic_hash": ""
   },
   "web/live/mrt3-worklet.js": {
@@ -1878,9 +1878,9 @@
     "semantic_hash": ""
   },
   "web/live/mrt3.js": {
-    "mtime": 1797421582.0901043,
-    "seen": 1797422820.357495,
-    "ast_hash": "b8939b9f3b5b94569651dbf2eeac70fc",
+    "mtime": 1797424855.1441462,
+    "seen": 1797426708.615869,
+    "ast_hash": "00edb639177166c76267457482a12a19",
     "semantic_hash": ""
   },
   "native/mrt3/CMakeLists.txt": {
@@ -1899,6 +1899,30 @@
     "mtime": 1797419316.2817159,
     "seen": 1797422820.357543,
     "ast_hash": "3809a86373db453c3335b3b4cf2d7767",
+    "semantic_hash": ""
+  },
+  "packaging/macos/LiveHandoff.swift": {
+    "mtime": 1797424815.6818597,
+    "seen": 1797426708.6157491,
+    "ast_hash": "40c0766a798dc256de8241b1fabfe228",
+    "semantic_hash": ""
+  },
+  "tests/LiveHandoffTests.swift": {
+    "mtime": 1797425294.3758945,
+    "seen": 1797426708.6157582,
+    "ast_hash": "18ca765ea601ddf587d756a82746cb14",
+    "semantic_hash": ""
+  },
+  "tests/test_browser_mrt3_handoff.py": {
+    "mtime": 1797426549.752895,
+    "seen": 1797426708.61578,
+    "ast_hash": "3585f71b6ffeac4dbd811ae75c622f6e",
+    "semantic_hash": ""
+  },
+  "tests/test_mrt3_handoff.py": {
+    "mtime": 1797424522.3130813,
+    "seen": 1797426708.6158001,
+    "ast_hash": "01f1ad0b12c9ab91bce773b4d0b58f90",
     "semantic_hash": ""
   }
 }

@@ -3,7 +3,8 @@ import {Mrt3Stream} from './mrt3-stream.js';
 
 const $ = id => document.getElementById(id);
 const states = {off: 'Off', loading: 'Loading', waiting: 'Waiting', playing: 'Playing',
-  failure: 'Unavailable', overload: 'Overloaded'};
+  failure: 'Unavailable', overload: 'Overloaded', busy: 'Busy — Retry'};
+const issues = new Set(['failure', 'overload', 'busy']);
 
 function preferences(saved) {
   const result = {};
@@ -97,13 +98,14 @@ export class Accompaniment {
 
   status(state, message) {
     this.state = state;
-    const issue = state === 'overload' || state === 'failure';
+    const issue = issues.has(state);
     $('mrt3State').dataset.state = state;
     $('mrt3State').textContent = states[state];
     $('mrt3Status').dataset.issue = String(issue);
     $('mrt3Status').textContent = message || ({
       off: 'Optional local backing for any instrument.',
       loading: 'Loading MRT3 Base…',
+      busy: 'Another tab is using MRT3. Disable accompaniment there, then choose Retry here.',
       waiting: this.settings.source === 'daw' && !this.daw.connected
         ? 'Waiting for sound. Connect a DAW return below.' : 'Waiting for sound…',
       playing: 'Playing along with ' + $('mrt3Source').selectedOptions[0].textContent + '.',
@@ -155,10 +157,10 @@ export class Accompaniment {
     this.baseline = this.poses.filter(t => performance.now() - t < 2000).length;
     const stream = this.stream = new Mrt3Stream(this.engine, this.settings, (type, data) => {
       if (this.stream !== stream) return;
-      if (type === 'failure' || type === 'overload') {
+      if (issues.has(type)) {
         if (type === 'overload') this.recoveryUntil = performance.now() + 5000;
         this.release();
-        this.status(type, states[type] + ' · ' + data.message);
+        this.status(type, data.message && states[type] + ' · ' + data.message);
         $('mrt3Applied').textContent = '';
       } else if (type === 'applied') {
         this.applied = data;

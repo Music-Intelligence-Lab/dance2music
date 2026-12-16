@@ -94,3 +94,10 @@ body.perf #performanceView { position: fixed; }
 #spectralKnobs .bar { position: relative; height: 18px; background: var(--bg); }
 #spectralKnobs .bar i { display: block; height: 100%; background: var(--accent); opacity: .25; }
 #spectralKnobs .bar span { position: absolute; inset: 0 4px; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+#mrt3Website { font-size: 13px; }
+#mrt3Website .app-link { display: flex; align-items: center; justify-content: center; min-height: 44px;
+  border: 1px solid var(--line); border-radius: 6px; text-decoration: none; font-weight: 600; }
+#mrt3Open { background: var(--accent); color: var(--bg); }
+#mrt3Open[aria-disabled="true"] { opacity: .65; cursor: wait; }
+#mrt3Help > summary { color: var(--ink); }

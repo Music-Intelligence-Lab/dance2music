@@ -2,6 +2,7 @@
 
 The browser translation is now available locally:
 
+- [Open a website setup in the Mac app](#open-a-website-setup-in-the-mac-app)
 - [Play with MRT3 Accompaniment](#play-with-mrt3-accompaniment)
 - [Share a Live setup](#share-a-live-setup)
 - [Pair watches or M5StickS3 units in Live](#pair-watches-or-m5sticks3-units-in-live)
@@ -22,6 +23,32 @@ Start here for the current native Python instrument:
 - [Play one note in Ableton](#play-one-root-note-in-ableton)
 - [Safari website MIDI through your Mac's IAC ports](#safari-on-macos-iac-midi)
 - [Run on macOS](#native-instrument-on-macos)
+
+## Open a website setup in the Mac app
+
+This feature requires the updated website and Dance2Music **0.2.0 or later**.
+Version 0.1.0 supports the Google Magenta scene only.
+
+1. On an Apple Silicon Mac with macOS 14 or later and Google Chrome, set up
+   [Dance2Music Live](https://musicintelligencelab.com/dance2music/live/).
+   Open **Sound & music → MRT3 Accompaniment**.
+2. Choose **Open in Dance2Music** and allow the browser to open the app.
+   If needed, use **Download for Mac** or **Update Dance2Music** when available.
+   Quit any older copy, drag the new app into Applications, open it once and
+   return to the website to try again. [First setup](google-magenta.md#install-the-mac-app)
+   needs internet for about 7.7 GB. Subsequent sessions work offline.
+3. When the local Chrome tab opens, check your setup. A shared Google Magenta
+   scene appears here even if the website showed **None**. To play a file,
+   select it again. Choose **Start**, then **Enable accompaniment**.
+4. If you see **Busy — Retry**, disable accompaniment in the other tab,
+   wait for its worker to stop and press **Retry** here. You can keep
+   playing and recording in the meantime.
+
+The link carries the same 14 portable settings as **Copy settings link**.
+It leaves audio, recordings, files, device permissions and connections in the
+original session. Your local MRT3 preferences and style stay on your Mac.
+Processing is local, with no account or session time limit. On other devices,
+use **Copy settings link** and open it on a compatible Mac.
 
 ## Play with MRT3 Accompaniment
 
@@ -97,6 +124,8 @@ paired sensors stay on each device.
    switch kits. Live releases the old connections, clears the plots, and
    reconnects the selected kit when automatic connection is enabled. Use the
    same Chrome profile and page address next time to restore your selection.
+   On the public website and in a tab opened from a website setup, automatic
+   reconnection waits until **Start**. You can also connect sensors manually.
 
 ## Play Spectral Bass in Live
 

@@ -50,8 +50,12 @@ Macs, Windows, Linux, phones, and tablets cannot run this native engine. iPads
 using a desktop user agent are treated as tablets. Other website modes remain
 available, and an unavailable saved Magenta selection resets to **None**.
 
-The public website shows a download link only after a signed, notarized Mac
-release is published. Until then, the installer is not available to download.
+The website offers **Open in Dance2Music** under **Sound & music → MRT3
+Accompaniment** with the updated Live page. The Mac app must be **0.2.0 or
+later**. The 0.1.0 installer supports MRT2 only. **Download for Mac** appears
+in the MRT3 section once a compatible signed and notarized release is
+published and verified. Use **Update Dance2Music** there after a launch
+attempt if you need a newer version. The site cannot detect your installation.
 The release process is described in [Mac packaging](../packaging/macos/README.md).
 
 The existing scene segmentation model, SegFormer, has NVIDIA terms limiting
@@ -67,7 +71,18 @@ with the downloaded assets; packaging does not broaden that license.
    least **8 GB free**, in addition to the installer and application.
 5. The launcher shows byte progress and verification status, then opens Chrome
    at `http://127.0.0.1:5092/live/`. Allow Chrome to use the camera when asked.
-6. Choose **Google Magenta**, then Start. Base, Small, and Auto remain available.
+6. For MRT2, choose **Google Magenta**, then **Start**. For MRT3, open
+   **Sound & music → MRT3 Accompaniment**, choose **Start** and turn on
+   **Enable accompaniment**. Both models can play together.
+
+To bring a setup across, choose [Open in Dance2Music](FEATURE_TUTORIALS.md#open-a-website-setup-in-the-mac-app)
+on the website and accept the browser prompt. The launcher waits for setup
+before opening the local tab, with MRT3 expanded and off. Keep the app
+running to open another setup without repeating installation. The website
+sends only portable settings through the registered `dance2music://` scheme.
+A shared MRT2 scene remains in the link while the public page shows None.
+Selecting a different scene replaces it. Choose files and connect external
+audio again locally. The app uses your local MRT3 style and preferences.
 
 No Python, Xcode, Homebrew, compilation, or Terminal commands are needed to use
 the installed app. The browser is not bundled. The public website never
@@ -91,6 +106,9 @@ verified files remain available.
 
 | Launcher message or symptom | Action |
 | --- | --- |
+| Nothing opened, or the prompt was cancelled | Confirm version 0.2.0 or later in Finder, open the app from Applications, then try again and allow the browser to open Dance2Music. |
+| Invalid Dance2Music link | Reopen Live and choose Open in Dance2Music to generate a fresh settings link. |
+| Busy — Retry | One tab can use MRT3 at a time. Turn it off in the other tab, wait for shutdown and choose Retry. MRT2 can stay on. |
 | Chrome is missing | Install Google Chrome, then choose Retry. |
 | Setup needs internet | Reconnect and choose Retry. Missing assets cannot be installed offline. |
 | Insufficient disk space | Free the amount shown on the disk containing Application Support, then Retry. |
@@ -100,7 +118,7 @@ verified files remain available.
 | Local service stopped | Choose Retry. If it repeats, include the launcher and native `latest.log` files when reporting the problem. |
 | Magenta is disabled in a browser tab | Open Dance2Music, finish setup, and use Open in Chrome. Reload older local tabs after setup. |
 
-Updates are manual in v1: Quit Dance2Music, download a newer version, and
+For a manual update, quit Dance2Music, download a newer version and
 replace the app in Applications. Compatible verified downloads are retained;
 changed assets are verified/downloaded during setup before the next session.
 There is no automatic updater. Moving the app to another folder works; keep

@@ -4,14 +4,75 @@ import io
 import json
 import struct
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 import live
 import magenta_assets as assets
 import magenta_install as install
-from magenta_runtime import MagentaRuntime, Mrt3Runtime
+from magenta_runtime import MagentaRuntime, Mrt3Runtime, websocket_frame
+
+
+def request(path: str) -> MagicMock:
+    handler = MagicMock()
+    handler.path = path
+    handler.server.server_port = 5092
+    handler.headers = {
+        "Host": "127.0.0.1:5092",
+        "Origin": "http://127.0.0.1:5092",
+        "X-D2M-Local": "1",
+        "Upgrade": "websocket",
+        "Connection": "Upgrade",
+        "Sec-WebSocket-Version": "13",
+        "Sec-WebSocket-Key": "MDEyMzQ1Njc4OWFiY2RlZg==",
+    }
+    handler.wfile = io.BytesIO()
+    return handler
+
+
+def test_mrt3_busy_status_and_racing_tab_retry(tmp_path: Path) -> None:
+    installation = MagicMock(return_value=(tmp_path / "helper", tmp_path, {}))
+    backing = Mrt3Runtime(tmp_path, installation_check=installation)
+    scene = MagentaRuntime(tmp_path, installation_check=installation)
+    status_path = backing.endpoint + "/status"
+    ws_path = backing.endpoint + f"/ws?session=1&generation=1&model=base&token={backing.token}"
+    with backing.lock:
+        status = request(status_path)
+        backing.handle(status)
+        status.send_response.assert_called_once_with(200)
+        result = json.loads(status.wfile.getvalue())
+        assert result["busy"] and not result["ready"] and "token" not in result
+
+        denied = request(ws_path)
+        denied.headers["Origin"] = "https://example.com"
+        backing.handle(denied)
+        assert denied.send_error.call_args.args[0] == 403
+        denied.connection.sendall.assert_not_called()
+        installation.assert_not_called()
+
+        # Both tabs could have obtained their tokens before the first started.
+        racing = request(ws_path)
+        with patch("magenta_runtime.subprocess.Popen") as spawn:
+            backing.handle(racing)
+            spawn.assert_not_called()
+        racing.send_response.assert_called_once_with(101)
+        racing.connection.sendall.assert_called_once_with(
+            websocket_frame(8, struct.pack("!H", 1013) + b"busy")
+        )
+        assert backing.lock.locked()
+        other = request(scene.endpoint + "/status")
+        scene.handle(other)
+        assert json.loads(other.wfile.getvalue())["ready"]
+
+    retry = request(status_path)
+    backing.handle(retry)
+    result = json.loads(retry.wfile.getvalue())
+    assert result["ready"] and not result.get("busy") and result["token"] == backing.token
+    with patch("magenta_runtime.subprocess.Popen", side_effect=OSError("cancelled")) as spawn:
+        backing.handle(request(ws_path))
+        spawn.assert_called_once()
+    assert not backing.lock.locked()
 
 
 def test_offline_opt_out_and_default() -> None:

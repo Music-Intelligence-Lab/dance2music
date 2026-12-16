@@ -182,6 +182,9 @@ class BackendTests(unittest.TestCase):
         # An impossible launcher parent simulates a launcher that has exited.
         process = self.start(parent=2147483647)
         self.assertEqual(process.wait(timeout=5), 0)
+        self.assertFalse((self.state / "launcher.lock").exists())
+        assert process.stdout
+        self.assertEqual(process.stdout.read(), "")
 
 
 if __name__ == "__main__":

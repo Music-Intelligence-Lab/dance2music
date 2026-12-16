@@ -46,6 +46,10 @@ def main() -> int:
     if os.getpgrp() != os.getpid():
         os.setsid()
     if args.parent_pid:
+        # A cancelled launch can orphan us before the first watchdog tick.
+        # Avoid taking the port or starting setup once the launcher is gone.
+        if os.getppid() != args.parent_pid:
+            return 0
 
         def watch_parent() -> None:
             while not stopped.wait(0.5):

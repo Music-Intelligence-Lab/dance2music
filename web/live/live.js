@@ -23,7 +23,7 @@ import { snapshotPose, handDisplayState } from './observations.js';
 import { MagentaScene } from './magenta.js';
 import { Accompaniment } from './mrt3.js';
 import { PianoPlayer } from './piano.js';
-import { availability, availableScene, downloadLink as appDownloadLink } from './app-availability.js';
+import { availability, availableScene, initAppHandoff } from './app-availability.js';
 
 import { action, initPresentation } from './presentation.js';
 initPresentation();
@@ -43,7 +43,6 @@ else if (!magentaAvailability.available) {
   magentaOption.textContent = 'Google Magenta (Mac app required)';
   $('magentaInstall').hidden = false;
   if (magentaAvailability.local) $('magentaInstallStatus').textContent = magentaAvailability.message || 'Open Dance2Music and complete setup, then reload this page.';
-  else appDownloadLink($('magentaDownload'), $('magentaInstallStatus'));
 }
 const v = $('v'), cv = $('c'), g = cv.getContext('2d');
 const store = {
@@ -190,7 +189,10 @@ $('watchAuto').onchange = event => {
   void watches.setAutoConnect(event.target.checked);
 };
 renderWatches(); setInterval(renderWatches, 500);
-void watches.setAutoConnect($('watchAuto').checked);
+// A public visit or an app handoff must not start paired devices on arrival.
+if (magentaAvailability.local && location.hash !== '#mrt3') {
+  void watches.setAutoConnect($('watchAuto').checked);
+}
 watches.refreshAvailability();
 navigator.bluetooth?.addEventListener?.('availabilitychanged', () => watches.refreshAvailability());
 window.addEventListener('focus', () => { watches.refreshAvailability(); void watches.restoreAuthorized(); });
@@ -343,6 +345,7 @@ async function start() {
   lastF = null;
   starting = true; action($('go'), 'Cancel', 'cancel'); lockSessionOptions();
   engine.unlock();
+  if ($('watchAuto').checked && !watches.autoConnect) void watches.setAutoConnect(true);
   try {
     status('opening source…');
     if ($('source').value === 'camera') await openCamera(); else await openFile();
@@ -1279,7 +1282,9 @@ function recTick() {
 $('rec').onclick = () => toggleRecord();
 // Local integrity verification is asynchronous. Do not accept a scene or
 // Start click before saved settings and their event handlers are installed.
-const updateSettingsAddress = initSettingsLink(() => builtInPresetName(mapping));
+const {updateAddress: updateSettingsAddress, handoffURL} = initSettingsLink(
+  () => builtInPresetName(mapping), () => explainLinkedMagenta);
+initAppHandoff(magentaAvailability, handoffURL);
 $('go').disabled = false;
 document.body.dataset.ready = 'true';
 status('Ready to start');

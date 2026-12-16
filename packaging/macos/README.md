@@ -24,6 +24,27 @@ six identical MusicCoCa files once, checking both manifests for matching size
 and SHA-256. Each helper runs in a separate process and resolves its own
 `mlx.metallib` through the link beside its executable. Quitting stops both.
 
+## Website handoff contract for 0.2.0
+
+The approved website integration uses `dance2music://mrt3/live/?…`. The
+Python reference in `web/settings_link.py` takes only portable settings from
+`web/live/settings-link.json`. A linked Google Magenta scene remains pending
+while the public selector shows None. An explicit scene change replaces it.
+The app accepts 1–14 unique, canonical query pairs in any order, up to 1,024
+ASCII bytes for the entire URL. For example, `drums=hits%2Bbounce` is valid.
+Reject unknown keys, duplicate keys, invalid values, alternate encodings,
+other routes and fragments. Rebuild the destination from the fixed address
+`http://127.0.0.1:5092/live/`, validated query and fixed fragment `#mrt3`.
+The fragment opens the controls without enabling playback.
+
+Stage 1 on 2026-12-16 passed 17 Python tests and 42 subtests across
+`test_settings_link`, `test_mrt3_handoff`, `test_release_link` and
+`test_mrt3_bridge`. The browser and launcher must preserve the codec, the
+verified 0.2.0 release threshold and the single MRT3 session. Check real
+Chrome for fresh edits, launch cancellation, no device prompts or localhost
+probes from the website, and retry after a busy status or WebSocket close
+1013. Check the Mac launcher for cold and warm delivery and setup retries.
+
 ## Build
 
 Use Apple Silicon and the exact Xcode and Metal compiler versions in
@@ -35,7 +56,7 @@ the pinned portable Python distribution and installs hash-locked build tools:
 ```sh
 python3 packaging/macos/bootstrap.py
 export PATH="$PWD/.packaging/build-venv/bin:$PATH"
-python packaging/macos/build.py --version 0.1.0 --output .packaging/build-0.1.0
+python packaging/macos/build.py --version 0.2.0 --output .packaging/build-0.2.0
 ```
 
 The output directory must be new. MRT2 builds in `.packaging/native` using
@@ -84,8 +105,8 @@ To finish signing while deferring notarization, use the already signed app:
 
 ```sh
 python packaging/macos/notarize.py \
-  --app .packaging/build-0.1.0/Dance2Music.app --version 0.1.0 \
-  --output .packaging/signed-installers-0.1.0 --sign-only
+  --app .packaging/build-0.2.0/Dance2Music.app --version 0.2.0 \
+  --output .packaging/signed-installers-0.2.0 --sign-only
 ```
 
 This creates a signed DMG and checksums without submitting anything to Apple.
@@ -122,7 +143,12 @@ For a draft that you publish later, run the Pages workflow to refresh the link.
 `release_link.py` enables the website link only when the release is public,
 non-prerelease, notarized according to its generated record, and its exact
 filename/size/checksum match both SHA256SUMS and GitHub's uploaded-asset digest.
-No generic download link is enabled before this gate succeeds.
+Pages marks verified releases from 0.2.0 onward with `mrt3Handoff: true`
+in the schema 1 release record. The website also checks the version,
+filename, size and checksum format before enabling the MRT3 download. If only
+0.1.x is available, its link remains confined to the MRT2 setup instructions.
+Keep the checked-in release record empty. After a release is approved for
+publication, publish the verified Mac installer first, then refresh Pages.
 
 Apple's [notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
 and [PyInstaller signing notes](https://pyinstaller.org/en/stable/feature-notes.html#macos-binary-code-signing)
@@ -139,7 +165,12 @@ python -m unittest discover -s tests -p 'test_magenta_runtime.py'
 python -m unittest discover -s tests -p 'test_magenta_install.py'
 python -m unittest discover -s tests -p 'test_release_link.py'
 python -m unittest discover -s tests -p 'test_packaged_backend.py'
+python -m unittest tests.test_settings_link tests.test_mrt3_handoff
+xcrun swiftc -parse-as-library packaging/macos/LiveHandoff.swift tests/LiveHandoffTests.swift -o /tmp/d2m-handoff
+/tmp/d2m-handoff
 python tests/test_browser_launcher.py
+python tests/test_browser_mrt3_handoff.py
+python tests/test_browser_settings_link.py
 python tests/test_browser_scene.py
 python tests/test_browser_piano.py
 python tests/test_browser_recording.py
@@ -170,6 +201,11 @@ checkout. Automated development-machine checks do not substitute for these:
 
 * Download the quarantined DMG; verify Gatekeeper and stapled signatures; move
   the app to Applications; complete first setup; Chrome opens once.
+* Open a shared setup from the public page with the app closed, during
+  first setup, with the window closed and with the app running. Check that
+  only the latest valid setup opens once, the browser can cancel and retry,
+  and Chrome waits for Start and Enable accompaniment. Check that 0.1.0
+  is never advertised for MRT3 and that a second tab can retry after release.
 * Generate actual audio with both Base and Small. Exercise Auto, camera plus
   Magenta, hand tracking, scene processing, Floor Piano, and recording after
   disabling networking. Confirm model and browser settings survive relaunch.

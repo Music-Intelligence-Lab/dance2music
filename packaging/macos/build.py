@@ -342,6 +342,7 @@ def assemble_app(
         "-target",
         "arm64-apple-macos14.0",
         ROOT / "packaging/macos/Dance2Music.swift",
+        ROOT / "packaging/macos/LiveHandoff.swift",
         "-o",
         contents / "MacOS/Dance2Music",
     )
@@ -355,6 +356,13 @@ def assemble_app(
                 "CFBundlePackageType": "APPL",
                 "CFBundleShortVersionString": args.version,
                 "CFBundleVersion": args.version,
+                "CFBundleURLTypes": [
+                    {
+                        "CFBundleTypeRole": "Editor",
+                        "CFBundleURLName": "org.musicintelligencelab.dance2music.live",
+                        "CFBundleURLSchemes": ["dance2music"],
+                    }
+                ],
                 "LSMinimumSystemVersion": "14.0",
                 "LSMultipleInstancesProhibited": True,
                 "NSHighResolutionCapable": True,

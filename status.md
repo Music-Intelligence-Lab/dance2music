@@ -1,5 +1,79 @@
 # Project Status
 
+## 2026-12-16 – Open a Live website setup in Dance2Music for MRT3
+
+- Implemented and verified locally for **0.2.0**. The approved two-stage
+  plan covers the Python reference, public controls and Mac URL handler.
+  [Usage](docs/FEATURE_TUTORIALS.md#open-a-website-setup-in-the-mac-app)
+  and [handoff contract](packaging/macos/README.md#website-handoff-contract-for-020)
+  describe the 14 portable settings, including a pending shared MRT2 scene.
+  Only verified 0.2.0 or later releases qualify for the MRT3 download.
+  The 0.1.0 link remains confined to Google Magenta setup.
+- The website makes no local service probes. Clicks capture current controls
+  synchronously. Strict validation limits launches to the fixed local Live URL
+  with MRT3 expanded and off. Local style preferences survive. Files, audio,
+  devices and recordings stay in the original session. On public visits and
+  in handoff tabs, automatic sensor restoration waits for Start.
+- Stage 1 passed 17 tests and 42 subtests. The expanded Python suite passed
+  45 tests and 54 subtests with one fixed-port skip. A separate temporary
+  port run passed both backend lifecycle tests. Ruff lint and formatting and
+  mypy passed on all 13 changed Python files. All 162 Node tests passed.
+  Deno checked Live and linted the four changed supporting modules. Standalone
+  lint of live.js reports the same 26 existing findings as the original file.
+- Swift routing tests passed. An isolated macOS Launch Services fixture with
+  simulated setup and a captured Chrome destination checked cold and warm
+  dispatch, invalid links, duplicate clicks and missing Chrome recovery.
+  Chrome 147 checked nine device/installation cases, cancellation and retry,
+  incompatible release records, settings edits and local preferences. Reviewed
+  screenshots of the public controls and expanded local tab. Existing settings,
+  layout, recording, watch and Magenta lifecycle browser checks passed.
+- Real MRT2 and MRT3 helpers generated simultaneously with synthetic input.
+  A second tab showed **Busy — Retry**, then generated after release. Recording,
+  DAW/mic separation, reactivation and shutdown passed. Restoring validation
+  before locking fixed a regression in MRT2 Base-to-Small fallback. The
+  packaged integration passed again with actual helper failure. Offline
+  verification covered 7,673,407,092 asset bytes, pose, hands, scene and piano.
+  Graphify refreshed locally and a query found all three implementations.
+- The ad hoc development build at
+  `.packaging/handoff-0.2.0/Dance2Music.app` used installed Xcode 27.2
+  and Metal 27B47. It passed strict signature verification after relocation.
+  An existing service held port 5092. The frozen backend correctly reported
+  the conflict and passed offline verification and cancelled-launch checks.
+  Browser tests used a separate loopback port with the packaged website
+  and native helpers. Full fixed-port launch into Chrome, a clean first
+  installation and release-toolchain validation remain open.
+- Signed a separate copy of the tested 0.2.0 build at
+  `.packaging/developer-id-0.2.0/Dance2Music.app` with the same Developer ID
+  as 0.1.0. Excluded Python bytecode caches, signed the four nested binaries
+  with hardened runtime and secure timestamps, refreshed the six integrity
+  records and signed the app. The build retains its local toolchain record.
+  After relocation, both signed native helpers passed offline Chrome tests
+  on a temporary port with synthetic inputs. These covered simultaneous
+  generation, competing tabs, retry, recording, fallback and shutdown.
+- The initial signed installer at
+  `.packaging/signed-installers-0.2.0/Dance2Music-0.2.0-arm64.dmg`
+  is 118,592,545 bytes. SHA-256 is
+  `979263bcf4a121a0ace8579df8ee77d9de3f05a01d9245c3ca4bc347bfba3c88`.
+  The image checksum, signatures and timestamps passed. A read-only mount
+  confirmed the app signature matches the original, all six binary hashes,
+  URL scheme, Applications shortcut and offline frozen backend verification.
+- **Notarization complete.** After the Account Holder resolved the initial
+  HTTP 403 agreement error, Apple accepted the app
+  (`7bfba6d2-4781-448a-9da4-a80efe0d7bb8`) and the new DMG containing
+  the stapled app (`5201ee2e-3510-45aa-b50e-4d3f13f8e8dc`). Both Apple
+  reports matched the submitted hashes and listed no issues.
+- The final installer at
+  `.packaging/notarized-installers-0.2.0/Dance2Music-0.2.0-arm64.dmg`
+  is 118,597,371 bytes after stapling. SHA-256 is
+  `e57d8fed7ef8ab367829b7d1f2f4ddd6d893df05319ac53699d6a4b6ca81e729`.
+  Both tickets, strict signatures, the disk image checksum, SHA256SUMS
+  and release manifest passed verification. Gatekeeper accepted the app,
+  the DMG and the app mounted read-only as `Notarized Developer ID`.
+  The mounted app passed all six integrity checks and offline asset
+  verification. Apple reports are saved alongside the installer.
+  Clean-Mac testing and release-toolchain validation remain open. Nothing
+  was published or deployed. Public rollout requires separate approval.
+
 ## 2026-12-16 – MRT3 accompaniment in Dance2Music Live
 
 - Added optional **Sound & music → MRT3 Accompaniment** across Live modes.

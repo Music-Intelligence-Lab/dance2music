@@ -80,6 +80,19 @@ def websocket_frame(opcode: int, payload: bytes) -> bytes:
     return header + payload
 
 
+def upgrade_websocket(handler: BaseHTTPRequestHandler, key: str) -> None:
+    accept = base64.b64encode(
+        hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()
+    ).decode()
+    handler.send_response(101)
+    handler.send_header("Upgrade", "websocket")
+    handler.send_header("Connection", "Upgrade")
+    handler.send_header("Sec-WebSocket-Accept", accept)
+    handler.end_headers()
+    handler.close_connection = True
+    handler.connection.settimeout(5)
+
+
 class MagentaRuntime:
     name = "MRT2"
     endpoint = "/magenta"
@@ -170,6 +183,16 @@ class MagentaRuntime:
             raise ValueError("Invalid PCM dimensions or clock")
         return True
 
+    def status(self) -> dict[str, Any]:
+        try:
+            _, _, installed = self.installation()
+            return {"ready": True, "token": self.token, "provenance": installed}
+        except (OSError, ValueError, RuntimeError, KeyError) as error:
+            return {"ready": False, "message": str(error)}
+
+    def reject_busy(self, handler: BaseHTTPRequestHandler, key: str) -> None:
+        handler.send_error(409, f"Another {self.name} session is running")
+
     def handle(self, handler: BaseHTTPRequestHandler) -> bool:
         path = urlsplit(handler.path)
         if path.path not in (self.endpoint + "/status", self.endpoint + "/ws"):
@@ -188,12 +211,7 @@ class MagentaRuntime:
             if handler.headers.get("X-D2M-Local") != "1":
                 handler.send_error(403, "Same-origin application request required")
                 return True
-            try:
-                _, _, installed = self.installation()
-                result = {"ready": True, "token": self.token, "provenance": installed}
-            except (OSError, ValueError, RuntimeError, KeyError) as error:
-                result = {"ready": False, "message": str(error)}
-            payload = json.dumps(result).encode()
+            payload = json.dumps(self.status()).encode()
             handler.send_response(200)
             handler.send_header("Content-Type", "application/json")
             handler.send_header("Cache-Control", "no-store")
@@ -225,12 +243,14 @@ class MagentaRuntime:
             model = query["model"][0]
             if not (0 < session < 2**32 and 0 < generation < 2**32) or model not in self.models:
                 raise ValueError("Invalid model/session")
+            # Validate before claiming the slot. MRT2 reconnects immediately on
+            # fallback while its previous helper may still be shutting down.
             binary, assets, _ = self.installation()
         except (ValueError, KeyError, TypeError, RuntimeError, OSError) as error:
             handler.send_error(400, str(error))
             return True
         if not self.lock.acquire(blocking=False):
-            handler.send_error(409, f"Another {self.name} session is running")
+            self.reject_busy(handler, key)
             return True
         process = None
         threads = []
@@ -242,16 +262,7 @@ class MagentaRuntime:
         in_flight: set[int] = set()
         credit_lock = threading.Lock()
         try:
-            accept = base64.b64encode(
-                hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()
-            ).decode()
-            handler.send_response(101)
-            handler.send_header("Upgrade", "websocket")
-            handler.send_header("Connection", "Upgrade")
-            handler.send_header("Sec-WebSocket-Accept", accept)
-            handler.end_headers()
-            handler.close_connection = True
-            handler.connection.settimeout(5)
+            upgrade_websocket(handler, key)
             logdir = self.log_root
             logdir.mkdir(parents=True, exist_ok=True)
             with self.process_lock, (logdir / self.log_name).open("wb") as log:
@@ -394,6 +405,17 @@ class Mrt3Runtime(MagentaRuntime):
     binary = "build-mrt3/mrt3_helper"
     sources = ("helper.cpp", "CMakeLists.txt")
     log_name = "mrt3-latest.log"
+
+    def status(self) -> dict[str, Any]:
+        if self.lock.locked():
+            return {"ready": False, "busy": True, "message": "Another tab is using MRT3."}
+        return super().status()
+
+    def reject_busy(self, handler: BaseHTTPRequestHandler, key: str) -> None:
+        # Two tabs can both see ready. Browsers hide HTTP upgrade errors, so
+        # send the losing tab a WebSocket "Try Again Later" close instead.
+        upgrade_websocket(handler, key)
+        handler.connection.sendall(websocket_frame(8, struct.pack("!H", 1013) + b"busy"))
 
     def verify_models(self, assets: Path) -> list[str]:
         return verify_mrt3(assets)

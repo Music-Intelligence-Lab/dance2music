@@ -8,6 +8,8 @@ from typing import TypedDict
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 PUBLIC_LIVE_URL = "https://musicintelligencelab.com/dance2music/live/"
+MRT3_HANDOFF = "dance2music://mrt3/live/?"
+LOCAL_LIVE_URL = "http://127.0.0.1:5092/live/"
 
 
 class SettingRule(TypedDict, total=False):
@@ -66,3 +68,33 @@ def settings_url(page_url: str, settings: Mapping[str, str], *, public: bool = F
         if key in settings and (token := _token(key, settings[key])) is not None:
             query.append((key, token))
     return urlunsplit(page._replace(query=urlencode(query)))
+
+
+def handoff_url(settings: Mapping[str, str], *, pending_magenta: bool = False) -> str:
+    """Take a fresh snapshot, retaining a linked scene until the user changes it."""
+    portable = dict(settings)
+    if pending_magenta and portable.get("scene") == "none":
+        portable["scene"] = "magenta"
+    query = urlsplit(settings_url("", portable)).query
+    if not query:
+        raise ValueError("No portable Live settings")
+    return MRT3_HANDOFF + query
+
+
+def handoff_destination(link: str) -> str:
+    """Accept only canonical settings and rebuild the fixed local destination."""
+    if len(link) > 1024 or not link.isascii() or not link.startswith(MRT3_HANDOFF):
+        raise ValueError("Invalid Dance2Music link")
+    query = link[len(MRT3_HANDOFF) :]
+    pairs = parse_qsl(
+        query, keep_blank_values=True, strict_parsing=True, max_num_fields=len(SCHEMA)
+    )
+    # Re-encoding rejects alternate escapes, raw plus signs and URL delimiters.
+    if (
+        not pairs
+        or len(dict(pairs)) != len(pairs)
+        or any(_token(key, value) != value for key, value in pairs)
+        or urlencode(pairs) != query
+    ):
+        raise ValueError("Invalid Live settings")
+    return LOCAL_LIVE_URL + "?" + urlencode(pairs) + "#mrt3"

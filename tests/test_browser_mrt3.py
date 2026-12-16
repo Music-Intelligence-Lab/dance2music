@@ -6,6 +6,7 @@ import io
 import json
 import sys
 import threading
+import time
 import zipfile
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -42,7 +43,7 @@ def service(origin: str | None) -> Iterator[str]:
         thread.join()
 
 
-def setup(page: Page, origin: str, native: bool) -> None:
+def setup(page: Page, origin: str, native: bool, *, scene: bool = True) -> None:
     def serve(route: Route) -> None:
         url = route.request.url
         if not url.startswith(origin + "/"):
@@ -90,7 +91,7 @@ def setup(page: Page, origin: str, native: bool) -> None:
     assert page.input_value("#mrt3Level") == "-6"
     assert page.input_value("#mrt3Role") == "bass+drums"
     assert page.input_value("#mrt3Source") == "live"
-    if native:
+    if native and scene:
         page.select_option("#sceneMode", "magenta")
         page.select_option("#magenta-model", "base")
         page.select_option("#magenta-listening", "both")
@@ -102,7 +103,7 @@ def setup(page: Page, origin: str, native: bool) -> None:
         window.monitor = analyse(engine.limiter);
         window.recorded = analyse(engine.ctx.createMediaStreamSource(engine.recordStream()));
     }""")
-    if native:
+    if native and scene:
         page.wait_for_function("window.sceneMusic?.ready", timeout=150000)
         page.wait_for_timeout(500)
     else:
@@ -112,11 +113,57 @@ def setup(page: Page, origin: str, native: bool) -> None:
 
 def state(page: Page, expected: str, timeout: int = 15000) -> None:
     page.wait_for_function(
-        "value=>backing.state===value || ['failure','overload'].includes(backing.state)",
+        "value=>backing.state===value || ['failure','overload','busy'].includes(backing.state)",
         arg=expected,
         timeout=timeout,
     )
     assert page.evaluate("backing.state") == expected, page.inner_text("#mrt3Status")
+
+
+def expect_busy(page: Page) -> None:
+    state(page, "busy")
+    assert page.inner_text("#mrt3State") == "Busy — Retry"
+    assert page.is_visible("#mrt3Retry")
+    assert page.evaluate("!backing.stream && backing.running && engine.peak()>.01")
+
+
+def competing_tab(owner: Page, origin: str) -> None:
+    # Separate storage keeps the second tab on the default scene, so it
+    # competes only for MRT3, while the first tab continues running MRT2.
+    browser = owner.context.browser
+    assert browser
+    other = browser.new_page(viewport={"width": 1340, "height": 1000})
+    try:
+        setup(other, origin, native=True, scene=False)
+        other.check("#mrt3Enable")
+        expect_busy(other)
+        assert other.evaluate("outputs===0 && openedTracks.length===0")
+        state(owner, "playing")
+        assert owner.evaluate("sceneMusic.ready && backing.daw.connected")
+        before = owner.evaluate("outputs")
+        owner.wait_for_function("before=>outputs>before+5", arg=before)
+        owner.uncheck("#mrt3Enable")
+        state(owner, "off")
+        # The UI turns off immediately. The helper still owns the slot until
+        # its process and socket workers finish shutting down.
+        deadline = time.monotonic() + 30
+        while True:
+            response = other.request.get(
+                origin + "/magenta/mrt3/status", headers={"X-D2M-Local": "1"}
+            )
+            if not response.json().get("busy"):
+                assert response.json()["ready"]
+                break
+            assert time.monotonic() < deadline, "MRT3 helper did not release its session"
+            time.sleep(0.1)
+        other.click("#mrt3Retry")
+        state(other, "playing", 120000)
+        other.wait_for_function("outputs>10")
+        assert not other.is_visible("#mrt3Retry")
+        other.click("#go")
+        print("PASS competing tabs, uninterrupted MRT2 and MRT3, retry after release", flush=True)
+    finally:
+        other.close()
 
 
 def read_zip(page: Page) -> dict[str, Any]:
@@ -242,7 +289,18 @@ def modes(page: Page) -> None:
     assert page.evaluate("!backing.stream && engine.peak()>.01")
     page.uncheck("#mrt3Enable")
     page.evaluate("for (let i=0; i<4; i++) {backing.enable(true); backing.enable(false)}")
+    page.route(
+        "**/magenta/mrt3/status",
+        lambda route: route.fulfill(json={"ready": False, "busy": True}),
+        times=1,
+    )
     page.check("#mrt3Enable")
+    expect_busy(page)
+    page.click("#mrt3Retry")
+    state(page, "playing")
+    page.evaluate("backing.stream.socket.onclose({code:1013,reason:'busy'})")
+    expect_busy(page)
+    page.click("#mrt3Retry")
     state(page, "playing")
     print(
         page.evaluate(
@@ -305,6 +363,8 @@ def main() -> None:
             page.wait_for_function("backing.daw.connected")
             page.check("#mrt3Enable")
             state(page, "playing", 120000)
+            if args.native:
+                competing_tab(page, origin)
             page.click("#go")
             page.wait_for_function("document.querySelector('#go').textContent==='Start'")
             assert page.evaluate("!backing.stream && openedTracks.every(t=>t.readyState==='ended')")

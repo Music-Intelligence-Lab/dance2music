@@ -43,15 +43,18 @@ export function parseSettings(search) {
   return {linked, requested};
 }
 
-function settingsURL(publicCopy, presetName) {
+function settingsURL(target, presetName, pendingMagenta) {
   const current = new URL(location.href);
-  const url = publicCopy ? new URL(publicLive) : current;
-  if (publicCopy && current.searchParams.has('phone')) url.searchParams.set('phone', '1');
+  // Build external destinations from scratch. Only public links support phone layout.
+  const url = target === 'app' ? new URL('dance2music://mrt3/live/')
+    : target === 'public' ? new URL(publicLive) : current;
+  if (target === 'public' && current.searchParams.has('phone')) url.searchParams.set('phone', '1');
   for (const {key, store, tokens, numeric} of settings) {
     url.searchParams.delete(key);
     const control = document.getElementById(controlId(store));
     let value = control.value;
     if (store === 'mapping') value = presetName;
+    else if (store === 'sceneMode' && value === 'none' && pendingMagenta) value = 'magenta';
     else if (control.type === 'checkbox') value = control.checked;
     else if (numeric) value = control.valueAsNumber;
     if (tokens.has(value)) url.searchParams.set(key, tokens.get(value));
@@ -62,14 +65,15 @@ function settingsURL(publicCopy, presetName) {
 // Most controls use their storage key as their element ID.
 const controlId = store => ({drums: 'drumMode', mapping: 'preset'})[store] ?? store;
 
-export function initSettingsLink(readPresetName) {
+export function initSettingsLink(readPresetName, pendingMagenta) {
+  const snapshot = target => settingsURL(target, readPresetName(), pendingMagenta());
   const copy = document.getElementById('copySettingsLink');
   const field = document.getElementById('settingsLink');
   const message = document.getElementById('shareStatus');
   let pendingUpdate;
   function updateAddress() {
     clearTimeout(pendingUpdate);
-    const address = settingsURL(false, readPresetName());
+    const address = snapshot('current');
     // A selected camera scene can be dormant while a local file is playing.
     // Remember that source for reloads of this entry without putting it in the link.
     const fileSource = document.getElementById('source').value === 'file';
@@ -91,7 +95,7 @@ export function initSettingsLink(readPresetName) {
   }
   copy.onclick = async () => {
     updateAddress();
-    const link = settingsURL(true, readPresetName());
+    const link = snapshot('public');
     try {
       await navigator.clipboard.writeText(link);
       field.hidden = true;
@@ -106,5 +110,5 @@ export function initSettingsLink(readPresetName) {
   };
   updateAddress();
   copy.disabled = false;
-  return updateAddress;
+  return {updateAddress, handoffURL: () => snapshot('app')};
 }

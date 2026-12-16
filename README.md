@@ -99,6 +99,10 @@ Samples are [Salamander Grand Piano by Alexander Holm](https://github.com/Tonejs
 licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), transposed
 from five pinned roots. See [Floor Piano details and validation](docs/floor-piano.md).
 
+The updated website can [open your current setup in Dance2Music](docs/FEATURE_TUTORIALS.md#open-a-website-setup-in-the-mac-app)
+on a compatible Mac with **0.2.0 or later**. The 0.1.0 installer supports MRT2
+only. This handoff requires both the website update and the new Mac release.
+
 For a backing part that follows what you play, open **Sound & music → MRT3
 Accompaniment** in the local Mac app or desktop server. Start Live and enable
 it for any harmony mode, camera or video file. It listens to the Live mix,

@@ -10,6 +10,8 @@ final class Launcher: ObservableObject {
     @Published var ready = false
     @Published var busy = false
     @Published var needsChrome = false
+    @Published var linkError = ""
+    private var handoff = LiveHandoff()
     private var process: Process?
     private var pipe: Pipe?
     private var log: FileHandle?
@@ -24,7 +26,7 @@ final class Launcher: ObservableObject {
 
     func start(repair: Bool = false) {
         guard process == nil else { return }
-        busy = false
+        busy = false; stopping = false
         #if !arch(arm64)
         status = "Apple Silicon is required."
         return
@@ -60,7 +62,7 @@ final class Launcher: ObservableObject {
             task.standardInput = FileHandle.nullDevice
             runID = UUID()
             let currentRun = runID
-            buffer.removeAll(); opened = false; ready = false; stopping = false; sawError = false
+            buffer.removeAll(); opened = false; ready = false; sawError = false
             busy = true; progress = 0; bytes = ""; status = "Checking installed assets…"; detail = "First setup needs internet. Verified assets are reused."
             output.fileHandleForReading.readabilityHandler = { [weak self] handle in
                 let data = handle.availableData
@@ -107,7 +109,7 @@ final class Launcher: ObservableObject {
             case "ready":
                 ready = true; busy = false; status = "Dance2Music is ready."
                 detail = "Keep Dance2Music running while you use Chrome. Setup is complete; internet is no longer required."
-                if !opened { opened = true; openChrome() }
+                if !opened { opened = true; openChrome(manual: linkError.isEmpty) }
             case "error":
                 sawError = true; busy = false; ready = false
                 status = event["message"] as? String ?? "Setup failed. Choose Retry."
@@ -117,17 +119,49 @@ final class Launcher: ObservableObject {
         }
     }
 
-    func openChrome() {
-        guard ready, let chrome else { return }
+    func receive(_ urls: [URL], launched: Bool) {
+        let schema = Bundle.main.resourceURL?.appendingPathComponent("web/live/settings-link.json")
+        do {
+            try handoff.receive(urls, schemaURL: schema)
+        } catch LiveHandoff.Failure.missingSchema {
+            linkError = "The settings file is missing or damaged. Reinstall Dance2Music."
+            return
+        } catch {
+            linkError = "Invalid Dance2Music link. Try again from the Live page."
+            return
+        }
+        linkError = ""
+        if ready { openChrome(manual: false) }
+        else if launched && !busy && !stopping { start() }
+    }
+
+    func openChrome(manual: Bool = true) {
+        guard ready else { return }
+        guard let chrome else {
+            needsChrome = true
+            status = "Install Google Chrome, then choose Open in Chrome."
+            return
+        }
+        guard let url = handoff.begin(manual: manual) else { return }
+        needsChrome = false
+        linkError = ""
         let config = NSWorkspace.OpenConfiguration()
-        NSWorkspace.shared.open([URL(string: "http://127.0.0.1:5092/live/")!], withApplicationAt: chrome, configuration: config) { _, error in
-            if let error { Task { @MainActor in self.status = "Chrome could not open: \(error.localizedDescription). Choose Open in Chrome to retry." } }
+        let run = runID
+        NSWorkspace.shared.open([url], withApplicationAt: chrome, configuration: config) { _, error in
+            Task { @MainActor in
+                let more = self.handoff.finish(success: error == nil)
+                if self.runID == run && self.ready {
+                    self.status = error.map { "Chrome could not open: \($0.localizedDescription). Choose Open in Chrome to retry." }
+                        ?? "Dance2Music is ready."
+                }
+                if more { self.openChrome(manual: false) }
+            }
         }
     }
 
     func retry() {
         guard !busy else { return }
-        busy = true; ready = false
+        busy = true; ready = false; linkError = ""
         stop { [self] in
             pipe?.fileHandleForReading.readabilityHandler = nil; pipe = nil
             try? log?.close(); log = nil; process = nil
@@ -158,12 +192,23 @@ final class Launcher: ObservableObject {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let launcher = Launcher()
+    private var launched = false
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        // SwiftUI forwards the remaining URLs after onOpenURL consumes the link.
+        guard !urls.isEmpty else { return }
+        launcher.receive(urls, launched: launched)
+        application.windows.first?.makeKeyAndOrderFront(nil)
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let id = Bundle.main.bundleIdentifier,
            let other = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) {
             other.activate(options: [.activateAllWindows]); NSApp.terminate(nil); return
         }
-        launcher.start()
+        launched = true
+        if launcher.linkError.isEmpty { launcher.start() }
+        else { launcher.status = "Choose Retry to start Dance2Music without a link." }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -181,6 +226,7 @@ struct LauncherView: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Dance2Music").font(.largeTitle.bold())
             Text(launcher.status).font(.headline).textSelection(.enabled)
+            if !launcher.linkError.isEmpty { Text(launcher.linkError).foregroundStyle(.red) }
             Text(launcher.detail).foregroundStyle(.secondary).textSelection(.enabled)
             if launcher.busy { ProgressView(value: launcher.progress); Text(launcher.bytes).monospacedDigit() }
             if launcher.needsChrome { Link("Install Google Chrome", destination: URL(string: "https://www.google.com/chrome/")!) }
@@ -199,7 +245,9 @@ struct LauncherView: View {
 struct Dance2MusicApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
     var body: some Scene {
-        Window("Dance2Music", id: "launcher") { LauncherView(launcher: delegate.launcher) }
-            .windowResizability(.contentSize)
+        Window("Dance2Music", id: "launcher") {
+            LauncherView(launcher: delegate.launcher)
+                .onOpenURL { delegate.application(NSApp, open: [$0]) }
+        }.windowResizability(.contentSize)
     }
 }

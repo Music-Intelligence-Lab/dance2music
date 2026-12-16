@@ -100,9 +100,9 @@
   .magenta-prompt .status { margin-left: 8px; }
   #magentaEditor { color: var(--ink); background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; width: min(450px,90vw); }
   #mrt3Controls .section-body { color: var(--ink); }
-  #mrt3Controls summary { display: flex; align-items: center; gap: 8px; }
-  #mrt3Controls summary::before { content: '▸'; color: var(--accent); }
-  #mrt3Controls[open] summary::before { content: '▾'; }
+  #mrt3Controls > summary { display: flex; align-items: center; gap: 8px; }
+  #mrt3Controls > summary::before { content: '▸'; color: var(--accent); }
+  #mrt3Controls[open] > summary::before { content: '▾'; }
   #mrt3State { margin-left: auto; font-size: 11px; color: var(--dim); }
   #mrt3State[data-state=playing] { color: #8addab; }
   #mrt3Controls .mic-option { margin: 0; }
@@ -311,7 +311,23 @@
 
   <details id="mrt3Controls" class="help feature-disclosure" hidden>
     <summary>MRT3 Accompaniment <span id="mrt3State">Off</span></summary>
-    <div class="section-body">
+    <div id="mrt3Website" class="section-body" hidden>
+      <p>Add a backing part that follows your playing. MRT3 processes audio on your Mac.</p>
+      <p class="note">Requires an Apple Silicon Mac, macOS 14 or later, Google Chrome and Dance2Music 0.2.0 or later.</p>
+      <p id="mrt3Unsupported" hidden>Keep playing in this browser. To use MRT3, copy your settings link and open it on a compatible Mac.</p>
+      <div id="mrt3Mac" hidden>
+        <a id="mrt3Open" class="app-link" rel="noreferrer">Open in Dance2Music</a>
+        <p id="mrt3LaunchStatus" role="status">Only your musical settings transfer. Choose Start and Enable accompaniment in the new Chrome tab.</p>
+        <a id="mrt3Download" class="app-link" rel="noreferrer" hidden>Download for Mac</a>
+        <p id="mrt3Version" class="note">A compatible installer is currently unavailable here.</p>
+        <details id="mrt3Help" class="help">
+          <summary>First setup or app didn’t open?</summary>
+          <p>Install or update Dance2Music in Applications. Open it once and allow about 7.7 GB for the first download. Later sessions work offline.</p>
+          <p>If you cancelled or the browser blocked the launch, try Open in Dance2Music again and allow the browser to open the app. If setup stopped, select Retry in the app.</p>
+        </details>
+      </div>
+    </div>
+    <div id="mrt3Local" class="section-body" hidden>
       <label class="mic-option"><input type="checkbox" id="mrt3Enable" autocomplete="off"> Enable accompaniment</label>
       <div id="mrt3Status" class="status" role="status"></div>
       <button id="mrt3Retry" type="button" hidden>Retry</button>

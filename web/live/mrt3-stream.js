@@ -39,8 +39,9 @@ export class Mrt3Stream {
       });
       if (!response.ok) throw new Error('Use the local Live server or Mac launcher.');
       const status = await response.json();
-      if (!status.ready) throw new Error(status.message || 'Prepare MRT3 with python live.py --offline.');
       if (this.closed) return;
+      if (status.busy) return this.notify('busy', {});
+      if (!status.ready) throw new Error(status.message || 'Prepare MRT3 with python live.py --offline.');
       // Omit local filesystem paths and the session secret from recordings.
       const {upstream, models, manifest_sha256, catalog_sha256, helper_sha256} = status.provenance || {};
       this.notify('model', {upstream, models, manifest_sha256, catalog_sha256, helper_sha256});
@@ -70,7 +71,12 @@ export class Mrt3Stream {
           else this.control(JSON.parse(data));
         } catch (error) { this.fail(error.message); }
       };
-      socket.onclose = () => this.fail('Local MRT3 helper disconnected.');
+      socket.onclose = event => {
+        if (this.closed) return;
+        // Another tab can claim the helper after the status check.
+        if (event.code === 1013 && event.reason === 'busy') this.notify('busy', {});
+        else this.fail('Local MRT3 helper disconnected.');
+      };
     } catch (error) {
       if (!this.closed) this.fail(error.message);
     }
