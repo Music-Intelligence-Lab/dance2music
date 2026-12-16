@@ -95,10 +95,24 @@
   a { color: var(--accent); }
   .magenta-prompt { border-left: 3px solid; padding: 7px; margin: 10px 0; background: var(--panel); }
   .magenta-prompt label { display: block; }
-  .magenta-prompt textarea, #magentaEditorText { width: 100%; resize: vertical; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 6px; font: inherit; }
+  .magenta-prompt textarea, #mrt3Style, #magentaEditorText { width: 100%; resize: vertical; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 6px; font: inherit; }
   .magenta-prompt meter { display: block; width: 100%; margin-top: 5px; }
   .magenta-prompt .status { margin-left: 8px; }
   #magentaEditor { color: var(--ink); background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; width: min(450px,90vw); }
+  #mrt3Controls .section-body { color: var(--ink); }
+  #mrt3Controls summary { display: flex; align-items: center; gap: 8px; }
+  #mrt3Controls summary::before { content: '▸'; color: var(--accent); }
+  #mrt3Controls[open] summary::before { content: '▾'; }
+  #mrt3State { margin-left: auto; font-size: 11px; color: var(--dim); }
+  #mrt3State[data-state=playing] { color: #8addab; }
+  #mrt3Controls .mic-option { margin: 0; }
+  #mrt3Controls input { accent-color: var(--accent); }
+  #mrt3Controls .rng { grid-template-columns: minmax(0, 1fr) 44px; }
+  #mrt3Controls .prompt { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
+  #mrt3Controls .prompt label { grid-column: 1 / -1; display: block; margin-bottom: 0; }
+  #mrt3Controls .status { margin: 4px 0 10px; }
+  #mrt3Controls select { text-overflow: ellipsis; }
+  #dawMeter { width: 100%; }
   #magentaEditor::backdrop { background: #0009; }
   @media (max-width: 800px) {
     body { grid-template-columns: 1fr; }
@@ -294,6 +308,45 @@
       Center both wrists to arm an interval, hold a direction pair, then return to center.
       T switches root control. Hand labels follow the mirrored preview, including crossed hands.</p></details>
   </div>
+
+  <details id="mrt3Controls" class="help feature-disclosure" hidden>
+    <summary>MRT3 Accompaniment <span id="mrt3State">Off</span></summary>
+    <div class="section-body">
+      <label class="mic-option"><input type="checkbox" id="mrt3Enable" autocomplete="off"> Enable accompaniment</label>
+      <div id="mrt3Status" class="status" role="status"></div>
+      <button id="mrt3Retry" type="button" hidden>Retry</button>
+      <label>Listen to <select id="mrt3Source">
+        <option value="live">Live mix</option><option value="daw">DAW return</option><option value="both">Both</option>
+      </select></label>
+      <label>Backing level <span class="rng"><input id="mrt3Level" type="range" min="-60" max="6" value="-6" aria-label="Accompaniment level"><output id="mrt3LevelValue" class="val" for="mrt3Level">−6 dB</output></span></label>
+      <label>Role <select id="mrt3Role">
+        <option value="auto">Automatic</option><option value="bass">Bass</option>
+        <option value="drums">Drums</option><option value="other">Other instruments</option>
+        <option value="bass+drums" selected>Bass + Drums</option>
+        <option value="bass+other">Bass + Other</option><option value="drums+other">Drums + Other</option>
+        <option value="bass+drums+other">Bass + Drums + Other</option>
+      </select></label>
+      <label>During silence <select id="mrt3Silence">
+        <option value="fade">Fade after 2 seconds</option><option value="keep">Keep playing</option>
+      </select></label>
+      <div class="prompt">
+        <label for="mrt3Style">Style</label>
+        <textarea id="mrt3Style" rows="2" maxlength="250">tight, tasteful rhythm section</textarea>
+        <button type="button" id="mrt3Apply">Apply</button>
+      </div>
+      <div id="mrt3Applied" class="status" role="status"></div>
+      <h2>DAW return</h2>
+      <p class="note">Monitor through Ableton. A connected return goes into the main recording even with backing off. Choose only a dedicated loopback or virtual cable.</p>
+      <button id="dawList" type="button" hidden>Show audio inputs</button>
+      <label>Audio input <select id="dawDevice" autocomplete="off"><option value="">Choose a return</option></select></label>
+      <div class="recrow">
+        <button type="button" id="dawConnect" disabled>Connect</button>
+        <button type="button" id="dawDisconnect" disabled>Disconnect</button>
+      </div>
+      <label>Input level <meter id="dawMeter" min="0" max="1" value="0"></meter></label>
+      <div id="dawStatus" class="status" role="status">Start Live to connect a return.</div>
+    </div>
+  </details>
 
   <details id="midiControls" class="help feature-disclosure"><summary>Ableton / MIDI</summary>
   <div class="section-body">

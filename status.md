@@ -1,5 +1,38 @@
 # Project Status
 
+## 2026-12-16 – MRT3 accompaniment in Dance2Music Live
+
+- Added optional **Sound & music → MRT3 Accompaniment** across Live modes.
+  The backing can follow the Live mix, a named DAW return or both. It has
+  independent level, role, style and rest controls. Overload releases MRT3
+  first and offers Retry. The DAW return remains available to the recorder.
+- Validated Google's pinned MLX model in Python 3.12 before browser work.
+  All 11 reference tests passed. A 375-frame run verified fade, restart and
+  sustained backing through rests. Controlled replays showed independent
+  effects from input, role and style. The native helper applies text edits
+  asynchronously and runs alongside MRT2 with separate MLX and Metal builds.
+- Offline CLI and Mac launcher setup share six identical MusicCoCa resources.
+  MRT3 adds 2.82 GB for a total of 7.67 GB. Both paths ran real models offline.
+  The local ad hoc app in `.packaging/mrt3-local/` used Xcode 27.2 and an
+  isolated test asset store. Release toolchain pins are unchanged. No installer
+  was published.
+- On the M3 Ultra both ten-minute runs delivered 15,000 frames at 25 fps with
+  zero late frames. Chrome GPU pose throughput with a synthetic person was
+  105.6% of baseline solo and 97.2% alongside MRT2 Base. MRT2 had zero
+  underruns. See [measurements and commands](docs/google-magenta.md#verification).
+- Chrome checked camera and file sessions, music modes, all three sources,
+  MIDI mute, live edits, silence, overload, missing assets, permission denial,
+  device loss, rapid toggles, interrupted recordings and shutdown. Both launch
+  paths produced valid v1 ZIPs. Decoding confirmed one copy of the simulated
+  400 Hz DAW return in the mix and a separate 800 Hz mic track. Existing MRT2,
+  lifecycle and recording browser suites passed, as did 28 bridge, installer
+  and packaging tests with 12 subtests. Ruff, mypy and Deno lint passed on
+  the checked files. Graphify was initially unavailable. A temporary Python
+  3.14 install refreshed the code graph and verified the new runtime by query.
+- A real Ableton listening check remains open. This Mac had no suitable
+  loopback input. See [DAW routing](docs/FEATURE_TUTORIALS.md#connect-a-daw-return)
+  for setup and monitoring.
+
 ## 2026-12-14 – Share a Dance2Music Live setup by URL
 
 - Implemented and verified locally. **Copy settings link** captures the 14

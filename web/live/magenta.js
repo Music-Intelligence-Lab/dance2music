@@ -233,7 +233,12 @@ export class MagentaScene {
       this.underrunTimes=this.underrunTimes.filter(t=>now-t<5000);
       const slow=this.baseline>0&&this.poses.length/2<this.baseline*.85;
       if(slow)this.slowSince??=now;else this.slowSince=null;
-      if((this.slowSince&&now-this.slowSince>5000)||this.underrunTimes.length>=6)this.fallback(slow?'Pose throughput fell below 85% of its baseline':'Sustained audio underruns');
+      if((this.slowSince&&now-this.slowSince>5000)||this.underrunTimes.length>=6){
+        const reason=slow?'Pose throughput fell below 85% of its baseline':'Sustained audio underruns';
+        if(this.releaseAccompaniment?.(reason)){
+          this.slowSince=null;this.underrunTimes=[];this.readyAt=now;
+        }else this.fallback(reason);
+      }
     }
     this.refresh();
   }

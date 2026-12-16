@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "upstream": {
+    "repository": "https://github.com/magenta/magenta-realtime",
+    "commit": "2adbefaa4d312f8f795deb201d239560e58370eb",
+    "archive_sha256": "ac5df37891f4f0c33a074fe84cbb642337a9664ba97e297d9496f8c8bb92892c",
+    "license": "Apache-2.0"
+  },
+  "models": {
+    "repository": "google/magenta-realtime-3",
+    "revision": "d432ee581d834114ee99e1b11cca1b1d91f5b61b",
+    "license": "CC-BY-4.0",
+    "assets": [
+      {
+        "path": "models/mrt3_base/mrt3_base.mlxfn",
+        "bytes": 2686966539,
+        "sha256": "a03e8611f1ac79c47970868c54566ed11bc0dfac205003028e3b390c8016edb1"
+      },
+      {
+        "path": "models/mrt3_base/mrt3_base_state.safetensors",
+        "bytes": 23084305,
+        "sha256": "52fb8edcf2005bc1b559d6f6e8332f1240ee1097ba80cb807aa8245b6aaebb1c"
+      },
+      {
+        "path": "resources/musiccoca/audio_preprocessor.tflite",
+        "bytes": 8729640,
+        "sha256": "656ca4c358451c2b85932e66efcfd2ba62492f4435953d775bfc1d3c08329a30"
+      },
+      {
+        "path": "resources/musiccoca/mapper.tflite",
+        "bytes": 86166664,
+        "sha256": "2f9743cc8f121a588b69c7f4d79a2a4111ce81864cbde8830054cd5e97f3d717"
+      },
+      {
+        "path": "resources/musiccoca/music_encoder.tflite",
+        "bytes": 370935584,
+        "sha256": "0d4501af799834e383d904c34ee826c61eb53c69682bf15a981a46c1bb32793a"
+      },
+      {
+        "path": "resources/musiccoca/pretrained_vector_quantizer.tflite",
+        "bytes": 72422108,
+        "sha256": "7a8a19e2119ad405818eae84a331a970f1a582b3389d4bfd27814f75b455a444"
+      },
+      {
+        "path": "resources/musiccoca/spm.model",
+        "bytes": 517448,
+        "sha256": "ff325a99b61ba5726cf6437cde6eefbb633dbaa363a684f7a97ed99b55202cca"
+      },
+      {
+        "path": "resources/musiccoca/text_encoder.tflite",
+        "bytes": 418674324,
+        "sha256": "e1222e3418cbe8cc2623939571bae8e9ab6f0d511404b0d83da69f4e6e11b272"
+      },
+      {
+        "path": "resources/spectrostream/spectrostream_encoder_step.mlxfn",
+        "bytes": 104484907,
+        "sha256": "a44a3feed1f727072180be7124382163738fbf66973aedc50fea94e7502f4961"
+      },
+      {
+        "path": "resources/spectrostream/spectrostream_encoder_step_state.safetensors",
+        "bytes": 1650941,
+        "sha256": "7bfe9ad28fe12e1b227f868712e8bdfa84ebab27b25d710f326018e0723b7997"
+      }
+    ]
+  },
+  "build_tools": {
+    "cmake": "3.27.9",
+    "ninja": "1.11.1.4"
+  },
+  "dependencies": [
+    {
+      "name": "mlx",
+      "url": "https://codeload.github.com/ml-explore/mlx/tar.gz/refs/tags/v0.32.1",
+      "version": "v0.32.1",
+      "sha256": "34fe1ec0e6baf886eee16c9a1d4c7bd26bbe74fe051225f0eb88a982fc9d2494",
+      "license": "MIT"
+    },
+    {
+      "name": "sentencepiece",
+      "url": "https://codeload.github.com/google/sentencepiece/tar.gz/refs/tags/v0.2.0",
+      "version": "v0.2.0",
+      "sha256": "9970f0a0afee1648890293321665e5b2efa04eaec9f1671fcf8048f456f5bb86",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "tensorflow",
+      "url": "https://codeload.github.com/tensorflow/tensorflow/tar.gz/refs/tags/v2.21.0",
+      "version": "v2.21.0",
+      "sha256": "ef3568bb4865d6c1b2564fb5689c19b6b9a5311572cd1f2ff9198636a8520921",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "ml_dtypes",
+      "url": "https://codeload.github.com/jax-ml/ml_dtypes/tar.gz/00d98cd92ade342fef589c0470379abb27baebe9",
+      "version": "00d98cd92ade342fef589c0470379abb27baebe9",
+      "sha256": "f6e5880666661351e6cd084ac4178ddc4dabcde7e9a73722981c0d1500cf5937",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "json",
+      "url": "https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz",
+      "version": "3.11.3",
+      "license": "MIT",
+      "sha256": "d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d"
+    },
+    {
+      "name": "metal_cpp",
+      "url": "https://developer.apple.com/metal/cpp/files/metal-cpp_26.zip",
+      "version": "26",
+      "license": "Apache-2.0",
+      "sha256": "4df3c078b9aadcb516212e9cb03004cbc5ce9a3e9c068fa3144d021db585a3a4"
+    },
+    {
+      "name": "fft2d",
+      "url": "https://storage.googleapis.com/mirror.tensorflow.org/github.com/petewarden/OouraFFT/archive/v1.0.tar.gz",
+      "version": "1.0",
+      "license": "OouraFFT",
+      "sha256": "5f4dabc2ae21e1f537425d58a49cdca1c49ea11db0d6271e2a4b27e9697548eb"
+    },
+    {
+      "name": "xnnpack",
+      "url": "https://codeload.github.com/google/XNNPACK/zip/25b42dfddb0ee22170d73ff0d4b333ea1e6edfeb",
+      "version": "25b42dfddb0ee22170d73ff0d4b333ea1e6edfeb",
+      "sha256": "44bf8a258cfd0d7b500b6058a2bb5c7387c8cebba295cfca985a68d16513f7c8",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "fxdiv",
+      "url": "https://codeload.github.com/Maratyszcza/FXdiv/zip/63058eff77e11aa15bf531df5dd34395ec3017c8",
+      "version": "63058eff77e11aa15bf531df5dd34395ec3017c8",
+      "sha256": "3d7b0e9c4c658a84376a1086126be02f9b7f753caa95e009d9ac38d11da444db",
+      "license": "MIT"
+    },
+    {
+      "name": "pthreadpool",
+      "url": "https://codeload.github.com/google/pthreadpool/zip/0e6ca13779b57d397a5ba6bfdcaa8a275bc8ea2e",
+      "version": "0e6ca13779b57d397a5ba6bfdcaa8a275bc8ea2e",
+      "sha256": "f602ab141bdc5d5872a79d6551e9063b5bfa7ad6ad60cceaa641de5c45c86d70",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "name": "fp16",
+      "url": "https://codeload.github.com/Maratyszcza/FP16/zip/0a92994d729ff76a58f692d3028ca1b64b145d91",
+      "version": "0a92994d729ff76a58f692d3028ca1b64b145d91",
+      "sha256": "e66e65515fa09927b348d3d584c68be4215cfe664100d01c9dbc7655a5716d70",
+      "license": "MIT"
+    }
+  ],
+  "transitive_git": [
+    {
+      "name": "abseil-cpp",
+      "commit": "d38452e1ee03523a208362186fd42248ff2609f6",
+      "repository": "https://github.com/abseil/abseil-cpp",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "eigen",
+      "commit": "dcbaf2d608f306450f1e74949eb87e9a22a7ef4b",
+      "repository": "https://gitlab.com/libeigen/eigen.git",
+      "license": "MPL-2.0"
+    },
+    {
+      "name": "farmhash",
+      "commit": "0d859a811870d10f53a594927d0d0b97573ad06d",
+      "repository": "https://github.com/google/farmhash",
+      "license": "MIT"
+    },
+    {
+      "name": "flatbuffers",
+      "commit": "187240970746d00bbd26b0f5873ed54d2477f9f3",
+      "repository": "https://github.com/google/flatbuffers",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "gemmlowp",
+      "commit": "16e8662c34917be0065110bfcd9cc27d30f52fdf",
+      "repository": "https://github.com/google/gemmlowp",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "cpuinfo",
+      "commit": "8a9210069b5a37dd89ed118a783945502a30a4ae",
+      "repository": "https://github.com/pytorch/cpuinfo",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "name": "ruy",
+      "commit": "3286a34cc8de6149ac6844107dfdffac91531e72",
+      "repository": "https://github.com/google/ruy",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "protobuf",
+      "commit": "90b73ac3f0b10320315c2ca0d03a5a9b095d2f66",
+      "repository": "https://github.com/protocolbuffers/protobuf",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "fmt",
+      "commit": "407c905e45ad75fc29bf0f9bb7c5c2fd3475976f",
+      "repository": "https://github.com/fmtlib/fmt.git",
+      "license": "MIT"
+    }
+  ]
+}

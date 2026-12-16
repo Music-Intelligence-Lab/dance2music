@@ -21,6 +21,7 @@ import { sceneMode, isPercussion, SCENE_MODES, INSTRUMENTS } from './scene/instr
 import { modelAsset, runtimeIdentity } from './model-assets.js';
 import { snapshotPose, handDisplayState } from './observations.js';
 import { MagentaScene } from './magenta.js';
+import { Accompaniment } from './mrt3.js';
 import { PianoPlayer } from './piano.js';
 import { availability, availableScene, downloadLink as appDownloadLink } from './app-availability.js';
 
@@ -194,6 +195,17 @@ watches.refreshAvailability();
 navigator.bluetooth?.addEventListener?.('availabilitychanged', () => watches.refreshAvailability());
 window.addEventListener('focus', () => { watches.refreshAvailability(); void watches.restoreAuthorized(); });
 const magenta = new MagentaScene(engine,scene,{store,mirror:()=>$('mirror').value==='1',onChange:()=>recordConfiguration()});
+const backing = magentaAvailability.local ? new Accompaniment(engine, store, (type, data) => {
+  if (recorder.active) {
+    recorder.observations.accompanimentEvent(type, data, performance.now());
+    recordConfiguration();
+  }
+}) : null;
+const midiOnly = () => isInstrument() && $('soundRoute').value === 'midi';
+// Give the original scene a full observation window to recover after releasing MRT3.
+magenta.releaseAccompaniment = reason => backing?.overload(reason);
+window.addEventListener('pagehide', () => backing?.stop());
+
 let lastBounce = null, lastCapMs = 0;
 let lastVals = null, lastF = null, flashes = [], fpsT = [], inferMs = 0, t0 = performance.now();
 
@@ -362,6 +374,7 @@ async function start() {
     action($('go'), 'Stop', 'stop'); $('go').disabled = false; lockSessionOptions();
     $('rec').disabled = !window.MediaRecorder || recorder.busy || !!recorder.pending;
     status('Running · move to make music');
+    backing?.start();
     loop();
     if(sceneWanted()&&$('sceneMode').value==='magenta')magenta.start();
   } catch (e) {
@@ -379,6 +392,7 @@ async function stop() {
   running = false; scene.stop(); $('go').disabled = true; lockSessionOptions();
   piano.stop();
   const magentaStopped=magenta.stop();
+  backing?.stop();
   if (recorder.starting) cancelRecordingStart();
   // Include the note-off damping tail in the final audible mix and the events
   // in final_analysis even when pose callbacks have already stopped.
@@ -433,6 +447,7 @@ function loop() {
         const lms = res.landmarks && res.landmarks[0];
         scene.observePose(lms,now);
         magenta.observe(lms,now);
+        backing?.observe(now);
         const touchEvents=scene.takeTouchEvents();
         const t = (now - t0) / 1000;
         const f = lms ? feats.update(lms.map(p => ({ x: p.x, y: p.y, visibility: p.visibility })), t, W, H) : null;
@@ -803,7 +818,13 @@ function applyMix() {
     engine.level(k, m.mute || instrumentMute ? 0 : m.vol);
     $('mv-' + k.replace(' ', '_')).textContent = Math.round(m.vol * 100) + '%';
   }
-  engine.masterLevel(isInstrument() && $('soundRoute').value === 'midi' ? 0 : mix.master.vol); $('mv-master').textContent = Math.round(mix.master.vol * 100) + '%';
+  if (engine.browserRoute) {
+    const gain = midiOnly() ? 0 : 1;
+    if (running) engine.browserRoute.gain.setTargetAtTime(gain, engine.ctx.currentTime, .01);
+    else engine.browserRoute.gain.value = gain;
+  }
+  backing?.soundRoute(midiOnly());
+  engine.masterLevel(mix.master.vol); $('mv-master').textContent = Math.round(mix.master.vol * 100) + '%';
   store.set('mix', mix);
 }
 $('mix').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return;
@@ -988,6 +1009,7 @@ $('mode').onchange = () => {
     $('timbre').value = isInstrument() ? 'native' : 'saw'; engine.setTimbre($('timbre').value);
   }
   showRules(); instrumentReadout(); configureMidi(); syncSpectral();
+  backing?.soundRoute(midiOnly());
   if (running) { applyMix(); if (!isSpectral()) engine.setChord(currentChord(), true); }
   recordConfiguration();
 };
@@ -1030,6 +1052,7 @@ async function changeSource() {
   midi.silence(true);
   if (!running) return;
   const session = sessionGeneration, change = ++sourceGeneration;
+  backing?.resetBaseline();
   scene.stop();await magenta.stop();
   if (!running || session !== sessionGeneration || change !== sourceGeneration) return;
   piano.setListening($('pianoListening').value,sceneWanted()&&$('sceneMode').value==='floor-piano');
@@ -1114,6 +1137,7 @@ function handReadout() {
 function recordingConfiguration() {
   return { source: currentSource && { ...currentSource, width: v.videoWidth, height: v.videoHeight },
     pose_model: poseModel, hands: hands.configuration(),
+    ...(backing ? {accompaniment: backing.configuration()} : {}),
     scene: { ...scene.configuration(), selected: $('sceneMode').value !== 'none',...($('sceneMode').value==='magenta'?{magenta:magenta.configuration()}:{}),...($('sceneMode').value==='floor-piano'?{piano:piano.configuration()}:{}) },
     preview_mirrored: mirror(), video_mirrored: mirror(),
     ...(isSpectral() ? { spectral_bass: spectral.configuration() } : {}),
@@ -1285,7 +1309,7 @@ $('midiConnect').onclick = async () => {
 };
 $('midiPort').onchange = () => midi.select($('midiPort').value);
 for (const id of ['midiChannel', 'midiKind', 'soundRoute']) $(id).onchange = () => {
-  configureMidi(); if (engine.ctx) applyMix();
+  configureMidi(); backing?.soundRoute(midiOnly()); if (engine.ctx) applyMix();
   $('midiStatus').textContent = !isInstrument() ? 'Choose Anthony instrument mode for MIDI.' :
     $('soundRoute').value === 'browser' ? 'MIDI off. Browser sound only.' :
     midi.port ? 'MIDI ready. ' + ($('midiKind').value === 'root' ? 'One root note; quality gestures do not change the MIDI note yet.' : 'All chord notes.') : 'Select a MIDI output port.';

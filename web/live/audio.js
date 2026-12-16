@@ -46,10 +46,16 @@ export class Engine {
     const wet = this.wet = ctx.createGain(); wet.gain.value = 0.2;
     const verb = ctx.createConvolver(); verb.buffer = this.impulse(); verb.normalize = false;
     this.master = ctx.createGain(); this.master.gain.value = 1;
+    // The conditioning tap includes scene listening and MRT2's blend. Neither
+    // accompaniment nor an external return may feed back through this bus.
+    this.liveMix = ctx.createGain();
+    this.browserRoute = ctx.createGain();
+    this.liveMix.connect(this.browserRoute).connect(this.master);
+    this.dawReturn = ctx.createGain();
     this.originalMix=ctx.createGain();this.originalMonitor=ctx.createGain();
-    this.originalMix.connect(this.originalMonitor).connect(this.master);
+    this.originalMix.connect(this.originalMonitor).connect(this.liveMix);
     this.magentaMonitor=ctx.createGain();this.magentaMonitor.gain.value=0;
-    this.magentaTracking=ctx.createGain();this.magentaTracking.connect(this.magentaMonitor).connect(this.master);
+    this.magentaTracking=ctx.createGain();this.magentaTracking.connect(this.magentaMonitor).connect(this.liveMix);
     const lim = ctx.createDynamicsCompressor();
     lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20;
     lim.attack.value = 0.003; lim.release.value = 0.1;
@@ -426,9 +432,14 @@ export class Engine {
     }
   }
 
-  // a MediaStream of exactly what goes to the speakers, for the recorder
+  // The DAW is monitored externally. Mix it once into the same persistent
+  // destination as the limited master, independent of model/recording restarts.
   recordStream() {
-    if (!this.recDest) { this.recDest = this.ctx.createMediaStreamDestination(); this.limiter.connect(this.recDest); }
+    if (!this.recDest) {
+      this.recDest = this.ctx.createMediaStreamDestination();
+      this.limiter.connect(this.recDest);
+      this.dawReturn.connect(this.recDest);
+    }
     return this.recDest.stream;
   }
 

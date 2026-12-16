@@ -9,14 +9,20 @@ watchdog prevent workers surviving a launcher or server failure.
 The distribution contains `Contents/MacOS/Dance2Music`,
 `Contents/Helpers/backend/` (frozen backend executable),
 `Contents/Frameworks/backend/` (Python and extension libraries),
-`Contents/Helpers/mrt2/` (native helper and dylib closure if needed), and
-`Contents/Resources/` (Python data/certificates, `mlx.metallib`, website, lock
+`Contents/Helpers/mrt2/` and `Contents/Helpers/mrt3/` (one native helper and
+its libraries per release), and
+`Contents/Resources/` (Python data/certificates, separate Metal shaders, website, lock
 manifests, notices, and signed-binary integrity records). Relative symlinks
 preserve PyInstaller's directory layout and colocated Metal lookup while keeping
 data outside macOS code directories. No models, Chromium, compiler, or source
 build tree ships.
 Setup writes only to Application Support and Logs. Receipts contain relative
 asset names and catalog hashes, so upgrades and relocation preserve downloads.
+Setup verifies about 7.7 GB of assets. Adding MRT3 Base and the streaming encoder
+to an existing installation needs about 2.8 GB. The setup catalog includes the
+six identical MusicCoCa files once, checking both manifests for matching size
+and SHA-256. Each helper runs in a separate process and resolves its own
+`mlx.metallib` through the link beside its executable. Quitting stops both.
 
 ## Build
 
@@ -32,8 +38,11 @@ export PATH="$PWD/.packaging/build-venv/bin:$PATH"
 python packaging/macos/build.py --version 0.1.0 --output .packaging/build-0.1.0
 ```
 
-The output directory must be new. Native dependencies are built in
-`.packaging/native` using `native/magenta/manifest.lock.json`. The script checks
+The output directory must be new. MRT2 builds in `.packaging/native` using
+`native/magenta/manifest.lock.json`. MRT3 builds separately in
+`.packaging/native-mrt3` using `native/mrt3/manifest.lock.json`. Keep
+`--native-build` and `--mrt3-build` distinct because these releases use
+different MLX versions. The script checks
 arm64, deployment versions, and Mach-O load paths; rewrites native libraries
 to colocated paths; bundles licenses; signs nested code before writing its
 hashes; then signs/verifies the outer app. Without `D2M_SIGN_IDENTITY` this uses
@@ -141,6 +150,7 @@ Against a running packaged app (external browser requests are blocked):
 ```sh
 python tests/test_browser_magenta.py --origin http://127.0.0.1:5092
 python tests/test_browser_magenta.py --origin http://127.0.0.1:5092 --live-seconds 600 --camera
+python tests/test_browser_mrt3.py --origin http://127.0.0.1:5092 --native
 ```
 
 `tests/test_packaged_app.py --app … --state …` checks signatures, relocates an
@@ -148,6 +158,7 @@ assembled app, starts its frozen backend with a system-only executable search
 path and blocked upstream downloads, then runs the browser integration. Supply
 an independent verified `magenta/` and `browser/` asset tree. Add
 `--live-seconds 600 --camera` for physical-camera acceptance.
+Use `--mrt3` for native accompaniment and recording against the relocated app.
 Use `--browser-assets` for real pose/gesture/scene inference and the piano and
 recording suite against the same packaged server, with external requests blocked.
 `tests/test_native_shutdown.py --helper … --assets …` kills a parent during real
@@ -162,6 +173,14 @@ checkout. Automated development-machine checks do not substitute for these:
 * Generate actual audio with both Base and Small. Exercise Auto, camera plus
   Magenta, hand tracking, scene processing, Floor Piano, and recording after
   disabling networking. Confirm model and browser settings survive relaunch.
+* Enable **Sound & music → MRT3 Accompaniment** in a video-file session.
+  Verify generation with Live mix, DAW return, and Both. Test role and style
+  changes, retry, and silence handling. Listen to exported recordings and
+  confirm the DAW return appears once. After reopening the page, check that
+  accompaniment and the DAW connection are off.
+* Measure pose throughput for ten minutes with MRT3 alone and then alongside
+  MRT2 Base. Check for 25 generated frames/sec and at least 85% of baseline
+  pose throughput. Verify Quit releases both workers.
 * Interrupt a download, Quit during setup/generation, kill the launcher and
   server, corrupt a model/browser file, exhaust available disk space, remove
   Chrome, occupy port 5092, and launch a second copy. Confirm clear failures,
@@ -173,6 +192,19 @@ checkout. Automated development-machine checks do not substitute for these:
 
 Do not claim clean-machine, quarantine, notarization, physical-camera, or
 listening acceptance based solely on an ad hoc local build.
+
+### MRT3 local verification — 2026-12-16
+
+An ad hoc app assembled on the M3 Ultra with the installed Xcode 27.2 and
+Metal 27B47 passed the arm64 and deployment target audits, strict signature
+checks before and after relocation, and frozen backend verification. The
+release toolchain remains pinned separately. Setup reused 7,673,407,092 bytes
+from an independent prepared asset tree with external downloads blocked.
+The `--mrt3` browser run used both native models and simulated audio inputs.
+It verified steering, DAW and microphone isolation, both silence options,
+MIDI-only playback, interrupted recording, saved preferences and shutdown.
+The ZIP contained 25.36 seconds of main audio and a separate microphone file.
+A real DAW listening check and release-toolchain validation remain open.
 
 ### Development-machine results — 2026-10-19
 

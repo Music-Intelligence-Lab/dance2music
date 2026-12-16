@@ -4,7 +4,7 @@ In the live browser app, press **Record**, then **Stop recording**. The download
 is one `dance2music-<UTC-time>-<session-id>.zip` containing:
 
 - `recording.mp4`, `recording.webm`, or `recording.m4a`: the existing composited
-  video and instrument output, or sound only.
+  video and final audio mix, or sound only.
 - Optional `microphone.m4a` or `microphone.webm`: a separate microphone track.
 - `manifest.json`: session identity, timing, effective configuration history,
   model provenance, artifact sizes, and SHA-256 checksums.
@@ -51,6 +51,30 @@ stereo pan, and audio time in `sound`. Percussion sound metadata has no chord or
 MIDI fields. The original shapes use `scene.mode: "models"`; disabled selection
 uses `none`. All fields remain additive in recording schema version 1.
 See [3D objects](3d-objects.md) for assumptions and scene validation.
+
+### MRT3 accompaniment
+
+Desktop Live adds `settings.accompaniment` to schema-v1 configuration history.
+It includes `enabled`, `state`, `source` (live, daw or both), `level_db`, `role`,
+`style`, `silence`, `daw_connected`, the last `applied` role, prompt and revision,
+and `model` provenance when available. This includes the upstream commit, model
+revision and available manifest or catalog hashes. Raw device IDs and the local
+session token are excluded.
+
+`manifest.accompaniment_events` is optional. It records changes between pose
+frames, including activation, source changes, requested and applied edits,
+connection or loss of a DAW return, failures and overload. Each event has
+`type` and `timestamp_s` relative to the start of the take. The first settings
+snapshot also covers a return or model already active when recording starts.
+
+The main audio includes browser instruments and backing after the master and
+limiter, plus one copy of the connected return at its incoming level. Leave
+headroom in the DAW. MIDI-only silences the browser instruments while retaining
+the backing. **Listen to** changes model input only. The recording tap stays
+connected even if MRT3 fails or is off. Separate microphone audio and the
+backing never enter model input. No conditioning PCM is saved separately.
+
+### Google Magenta scene
 
 Google Magenta recordings use `scene.mode: "magenta"` and add
 `scene.magenta` with prompts, musical controls, requested/effective model,

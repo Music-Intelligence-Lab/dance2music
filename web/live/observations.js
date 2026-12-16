@@ -80,6 +80,14 @@ export class Observations {
     return this.configurations.length - 1;
   }
 
+  // Events may occur between poses or while a file is paused. Keep them on
+  // the recording clock so even a final disconnect survives an interrupted take.
+  accompanimentEvent(type, details, nowMs) {
+    this.manifest.accompaniment_events ??= [];
+    this.manifest.accompaniment_events.push({type, ...copyJSON(details || {}),
+      timestamp_s: Math.max(0, (nowMs - this.startMs) / 1000)});
+  }
+
   spectralNote(version, note, direction, nowMs) {
     this.manifest.spectral_note_changes ??= [];
     this.manifest.spectral_note_changes.push({ version, note, direction, timestamp_s: (nowMs - this.startMs) / 1000 });

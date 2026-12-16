@@ -1,0 +1,5 @@
+# Isolated Python 3.12 on Apple Silicon. Same Google revision as the C++ helper.
+magenta-rt[mlx] @ https://github.com/magenta/magenta-realtime/archive/2adbefaa4d312f8f795deb201d239560e58370eb.tar.gz#sha256=ac5df37891f4f0c33a074fe84cbb642337a9664ba97e297d9496f8c8bb92892c
+mlx==0.32.1
+numpy==2.3.5
+soundfile==0.14.0

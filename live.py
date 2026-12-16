@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from browser_assets import prepare as prepare_browser_assets
-from magenta_runtime import MagentaRuntime
+from magenta_runtime import MagentaRuntime, Mrt3Runtime
 from piano_assets import prepare as prepare_piano_assets
 from scene_assets import prepare as prepare_scene_assets
 from web.phone_server import phone_host, serve_phone
@@ -114,8 +114,10 @@ def offline(magenta: bool = True) -> None:
     prepare_piano_assets()
     if magenta:
         from magenta_install import prepare as prepare_magenta
+        from magenta_install import prepare_mrt3
 
         prepare_magenta()
+        prepare_mrt3()
 
 
 def create_server(
@@ -123,12 +125,14 @@ def create_server(
     runtime: MagentaRuntime | None = None,
     *,
     browser_root: str | Path | None = None,
+    mrt3_runtime: Mrt3Runtime | None = None,
     port: int = 5092,
     packaged: bool = False,
     midi_bridge: MidiBridge | None = None,
 ) -> http.server.ThreadingHTTPServer:
     """Serve explicit read-only resources; mutable browser assets may be external."""
     active_runtime = runtime or MagentaRuntime()
+    accompaniment = mrt3_runtime or Mrt3Runtime()
     website = Path(website).resolve()
 
     class Handler(http.server.SimpleHTTPRequestHandler):
@@ -154,7 +158,7 @@ def create_server(
                 self.end_headers()
                 self.wfile.write(data)
                 return
-            if not active_runtime.handle(self):
+            if not active_runtime.handle(self) and not accompaniment.handle(self):
                 super().do_GET()
 
         def allowed_host(self) -> bool:
@@ -207,7 +211,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--offline",
         action="store_true",
-        help="prepare browser assets and optional native Magenta for offline use",
+        help="prepare browser assets and native MRT2 and MRT3 for offline use",
     )
     parser.add_argument("--port", type=int, default=5092)
     parser.add_argument("--phone", action="store_true", help="serve local HTTPS for iPhone Safari")
@@ -221,7 +225,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--without-magenta",
         action="store_true",
-        help="omit optional native Magenta installation during offline setup",
+        help="omit native MRT2 and MRT3 installation during offline setup",
     )
     args = parser.parse_args(argv)
     if not 1 <= args.port <= 65535:
@@ -258,7 +262,8 @@ def serve_desktop(a: argparse.Namespace) -> int:
 
     bridge = MidiBridge()
     runtime = MagentaRuntime()
-    srv = create_server(runtime=runtime, port=a.port, midi_bridge=bridge)
+    mrt3 = Mrt3Runtime()
+    srv = create_server(runtime=runtime, mrt3_runtime=mrt3, port=a.port, midi_bridge=bridge)
     url = f"http://127.0.0.1:{a.port}/live/"
     print(url, flush=True)
     print("Press Ctrl+C in this terminal to stop the server.", flush=True)
@@ -284,6 +289,7 @@ def serve_desktop(a: argparse.Namespace) -> int:
         srv.serve_forever()
     finally:
         bridge.close()
+        mrt3.stop(shutdown=True)
         runtime.stop(shutdown=True)
         srv.server_close()
     return 0

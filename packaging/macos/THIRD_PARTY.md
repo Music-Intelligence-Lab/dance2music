@@ -1,16 +1,21 @@
 # Dance2Music third-party notices
 
 This distribution includes the original licenses collected from every pinned
-native source dependency in the adjacent directories. `build.json` and
-`native/magenta/manifest.lock.json` identify versions and integrity hashes.
+native source dependency in the adjacent `mrt2/` and `mrt3/` directories.
+`build.json`, `native/magenta/manifest.lock.json`, and
+`native/mrt3/manifest.lock.json` identify versions and integrity hashes.
 
-* Magenta RealTime 2, Google / Magenta team: Apache-2.0 source;
-  https://github.com/magenta/magenta-realtime . Dance2Music adds its IPC helper
-  and embedding bridge; those modifications are in the Dance2Music source.
+* Google / Magenta team publishes [Magenta RealTime 2 and 3](https://github.com/magenta/magenta-realtime)
+  under Apache-2.0. Dance2Music adds separate IPC helpers and an MRT2
+  embedding bridge. Those modifications are in the Dance2Music source.
 * MRT2 Base, Small, MusicCoCa, and SpectroStream model assets: Google,
   CC BY 4.0, https://huggingface.co/google/magenta-realtime-2 . Models are
   downloaded unchanged directly from the pinned upstream revision.
   https://creativecommons.org/licenses/by/4.0/
+* Google publishes [MRT3 Base, MusicCoCa and the SpectroStream streaming encoder](https://huggingface.co/google/magenta-realtime-3)
+  under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Setup
+  downloads unchanged model files and reuses the six checksum-identical
+  MusicCoCa resources from MRT2.
 * MediaPipe Tasks Vision 1.0.1 and pose/gesture models: Google, Apache-2.0,
   https://github.com/google-ai-edge/mediapipe . The downloaded package README
   and package.json preserve upstream attribution. Apache license text is also

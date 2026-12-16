@@ -2,6 +2,7 @@
 
 The browser translation is now available locally:
 
+- [Play with MRT3 Accompaniment](#play-with-mrt3-accompaniment)
 - [Share a Live setup](#share-a-live-setup)
 - [Pair watches or M5StickS3 units in Live](#pair-watches-or-m5sticks3-units-in-live)
 - [Play Spectral Bass in Live](#play-spectral-bass-in-live)
@@ -21,6 +22,46 @@ Start here for the current native Python instrument:
 - [Play one note in Ableton](#play-one-root-note-in-ableton)
 - [Safari website MIDI through your Mac's IAC ports](#safari-on-macos-iac-midi)
 - [Run on macOS](#native-instrument-on-macos)
+
+## Play with MRT3 Accompaniment
+
+1. On a capable Apple Silicon Mac, complete the local launcher setup or run
+   `python live.py --offline` once with internet. Later, use the launcher or
+   `python live.py` in Chrome. Choose any harmony mode, a camera or a video
+   file, then **Start**.
+2. Open **Sound & music → MRT3 Accompaniment**. Leave **Listen to** on
+   **Live mix** and turn on **Enable accompaniment**. Start playing when
+   it says **Waiting for sound**. Bass and drums start at −6 dB.
+3. Change **Role** during the performance, or type a style such as
+   “gentle brushed drums” and click **Apply**. Watch for the applied prompt.
+   Adjust **Backing level** independently. Under **During silence**, choose
+   **Keep playing** for an uninterrupted groove through rests. The default
+   fades after two seconds of quiet.
+4. To add MRT2, select **Google Magenta** in Scene before starting a camera
+   session. The blend you hear also becomes MRT3's Live input. If the Mac
+   falls behind, MRT3 releases its worker first. Reduce the load and use
+   **Retry** without stopping the performance.
+
+### Connect a DAW return
+
+Send a dedicated stereo mix from Ableton to a virtual cable such as BlackHole
+or an interface loopback pair. Keep monitoring in Ableton. Exclude the
+browser output from the send to avoid feedback. See
+[Ableton’s routing guide](https://help.ableton.com/hc/en-us/articles/360010526359-How-to-route-audio-between-applications).
+
+In the MRT3 section, choose that named **Audio input**, press **Connect** and
+check the meter. If input names are hidden, **Show audio inputs** requests
+brief microphone access to list them. Select **DAW return** or **Both**.
+Anthony instrument’s **MIDI only** route selects the return automatically.
+Use **Both** when the browser and the DAW contribute different parts.
+
+**Record** includes the connected return once, even with backing off. The
+separate mic option still produces its own file. Choose **Disconnect** to
+exclude the return. **Stop** releases it too. If a device disappears, select
+and reconnect it explicitly. Musical settings persist locally. Each new page
+requires explicit activation and connection.
+See [installation and troubleshooting](google-magenta.md) and the
+[recording fields](browser-recording.md#mrt3-accompaniment).
 
 ## Share a Live setup
 

@@ -1,4 +1,34 @@
-# Offline Google Magenta scene
+# Offline Google Magenta in Live
+
+## MRT3 accompaniment
+
+[Play with MRT3](FEATURE_TUTORIALS.md#play-with-mrt3-accompaniment) from
+**Sound & music**. This optional local audio-to-audio model follows the
+post-fader mix, including Floor Piano listening and MRT2 blending, before
+master volume and the browser MIDI mute. Video files drive the same instruments
+as camera input. Their original audio remains muted. **Both** sums the Live
+mix and return, clamping model input to ±1. A disconnected DAW-only input
+waits for reconnection. Both continues with the Live mix.
+
+Google's [streaming API](https://github.com/magenta/magenta-realtime/blob/2adbefaa4d312f8f795deb201d239560e58370eb/docs/audio_to_audio.md)
+supports bass, drums, other instruments, their combinations or automatic role.
+Live waits for −60 dBFS RMS input and fades over 40 ms after 50 quiet frames
+unless Keep playing is on. An edit keeps the previous style active while the
+native helper encodes the replacement. Changing inputs clears old audio and
+model history. The DAW return stays available for recording independently.
+
+The browser sends 1,920 stereo sample pairs per frame at 48 kHz to
+`/magenta/mrt3/ws` after a same-origin `/magenta/mrt3/status` check. It allows
+four outstanding frames. The helper echoes each audio-clock timestamp.
+[Google’s timing](https://github.com/magenta/magenta-realtime/blob/2adbefaa4d312f8f795deb201d239560e58370eb/examples/hello_a2a/HelloA2aProcessor.h)
+gives six frames of content lead after codec delays. Playback is scheduled
+240 ms from input-frame start, leaving 200 ms after collection. Late blocks
+are dropped. Sustained deadline misses or pose throughput below 85% of the
+session baseline for five seconds release MRT3 before MRT2 tries its fallback.
+See the [Python reference and measured validation](../native/mrt3/REFERENCE.md)
+and [recording format](browser-recording.md#mrt3-accompaniment).
+
+## MRT2 scene
 
 Select **Google Magenta** in **Scene** before starting a live camera session.
 The native MRT2 model generates music locally. Three colored prompt objects
@@ -33,8 +63,8 @@ with the downloaded assets; packaging does not broaden that license.
 2. Download the versioned Dance2Music DMG from the website's Mac download link.
 3. Open the DMG and drag **Dance2Music** to **Applications**. Eject the disk image.
 4. Open Dance2Music. First setup needs internet and downloads approximately
-   **4.9 GB** directly from the pinned model/browser upstream hosts. Keep at
-   least **5.2 GB free**, in addition to the installer and application.
+   **7.7 GB** directly from the pinned model/browser upstream hosts. Keep at
+   least **8 GB free**, in addition to the installer and application.
 5. The launcher shows byte progress and verification status, then opens Chrome
    at `http://127.0.0.1:5092/live/`. Allow Chrome to use the camera when asked.
 6. Choose **Google Magenta**, then Start. Base, Small, and Auto remain available.
@@ -92,16 +122,18 @@ python live.py --offline
 ```
 
 For installations that only use the existing browser scenes,
-`python live.py --offline --without-magenta` skips the optional native build.
+`python live.py --offline --without-magenta` skips both native models.
 
-This prepares pose/hand/scene assets, builds the C++ helper, and installs Base,
-Small, MusicCoCa, its tokenizer/mapper, and SpectroStream resources. The model
-bundle is about 4.6 GB; source/build dependencies need additional disk space.
+Default setup prepares pose, hands, scenes and piano samples, builds the two
+C++ helpers and installs MRT2 Base and Small plus MRT3 Base. Their six identical
+MusicCoCa assets share storage. The new model and streaming encoder add 2.82 GB.
+Source and build dependencies need additional disk space.
 The flag prepares an offline installation; it does not forbid downloads during
 setup. Repeating it verifies and reuses a current, complete Magenta installation
 without invoking the build tools. Changed native sources or missing/corrupt
 files require preparation again. Use `python magenta_install.py --rebuild` to
-explicitly rebuild a verified installation.
+explicitly rebuild MRT2 or `python magenta_install.py --mrt3 --rebuild` for MRT3.
+`python magenta_assets.py --model mrt3 --verify` checks MRT3 assets offline.
 CMake and Ninja are installed in an isolated tools environment if CMake is
 unavailable. Models already present in `~/Documents/Magenta/magenta-rt-v2` are
 reused only after every size/hash passes. To select another existing bundle:
@@ -121,9 +153,15 @@ CC-BY-4.0. Preserve these notices and attribution when redistributing.
 Start the app with `python live.py`. The browser checks the complete installation
 before starting Magenta. Missing or corrupt assets leave the original music
 available and explain how to prepare again. Starting a venue session never
-downloads native assets. Other scene modes do not launch the native helper.
+downloads native assets. MRT2 launches only for its scene. MRT3 requires explicit activation.
+Its [manifest](../native/mrt3/manifest.lock.json) pins Google's
+[Apache-2.0 implementation](https://github.com/magenta/magenta-realtime/tree/2adbefaa4d312f8f795deb201d239560e58370eb)
+and [CC BY 4.0 assets](https://huggingface.co/google/magenta-realtime-3/tree/d432ee581d834114ee99e1b11cca1b1d91f5b61b).
+The dedicated `.magenta/build-mrt3/` directory contains the helper and its MLX
+0.32.1 Metal library, separate from MRT2's MLX 0.31.1. Check
+`.magenta/logs/mrt3-latest.log` for native errors.
 
-## Musical controls
+## MRT2 musical controls
 
 | Control | Behavior |
 | --- | --- |
@@ -209,6 +247,42 @@ Events after the last pose frame are flushed into
 `manifest.final_analysis.magenta_events` when recording stops.
 
 ## Verification
+
+Run the [Python reference](../native/mrt3/REFERENCE.md) with its isolated
+dependencies. For Live, use a test environment with pytest, Playwright and
+installed Chrome. The real helper tests require prepared assets.
+
+```sh
+python -m pytest -q tests/test_mrt3_bridge.py
+python tests/test_browser_mrt3.py
+python tests/test_browser_mrt3.py --native
+python tests/test_mrt3_native.py --seconds 600 --pose
+python tests/test_mrt3_native.py --seconds 600 --pose --with-mrt2
+```
+
+The first browser run uses synthetic sources and replies. The native run uses
+both models with synthetic inputs. The endurance harness uses a synthetic
+person with Chrome GPU pose inference. These checks leave a separate listening
+test with a real DAW return. See [packaged tests](../packaging/macos/README.md)
+for the Mac launch path.
+
+### MRT3 performance on the M3 Ultra
+
+On 16 December 2026, both ten-minute tests generated 15,000 frames at 25 fps.
+Every frame arrived within the 200 ms available after capture. Pose throughput
+is relative to a separate ten-second baseline at the start of each run.
+
+| Active models | Mean MRT3 inference | 95th percentile round trip | Pose throughput |
+|---|---:|---:|---:|
+| MRT3 | 33.53 ms | 40.16 ms | 105.6% |
+| MRT3 and MRT2 Base | 36.82 ms | 44.59 ms | 97.2% |
+
+MRT2 reported zero underruns across 29,999 blocks. The round trip measures
+the native helper and its local data transfer. Browser scheduling and latency
+through an audio interface add to that time. Check the return and monitor
+timing on the Mac you plan to perform with.
+
+### MRT2 checks
 
 ```sh
 python -m unittest discover -s tests -p 'test_magenta_assets.py'

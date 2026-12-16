@@ -10,7 +10,7 @@ Code only in git: clips go in `videos/`, everything generated lands in
 `output/` (both ignored).
 
 The self-contained **Dance2Music Mac launcher** targets **Apple Silicon Mac,
-macOS 14+, Chrome required**. It prepares approximately 4.9 GB of verified
+macOS 14+, Chrome required**. It prepares approximately 7.7 GB of verified
 assets and opens the local tool in Chrome; later use works offline without
 Python or build tools. The website enables its installer link only after a
 signed, notarized release exists. See [installation and troubleshooting](docs/google-magenta.md)
@@ -98,6 +98,14 @@ runs entirely in the browser and needs no native helper or C++ compiler.
 Samples are [Salamander Grand Piano by Alexander Holm](https://github.com/Tonejs/audio/tree/869b6f8d9cddb47d966238c012041480b1ce517a/salamander),
 licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), transposed
 from five pinned roots. See [Floor Piano details and validation](docs/floor-piano.md).
+
+For a backing part that follows what you play, open **Sound & music → MRT3
+Accompaniment** in the local Mac app or desktop server. Start Live and enable
+it for any harmony mode, camera or video file. It listens to the Live mix,
+a connected DAW return or both. It can run alongside the Google Magenta scene.
+[Try the accompaniment and set up an Ableton return](docs/FEATURE_TUTORIALS.md#play-with-mrt3-accompaniment).
+First setup prepares about 7.7 GB of assets. Use `python live.py --offline
+--without-magenta` for browser assets alone.
 
 Choose **Google Magenta** for local MRT2 music guided by three editable spatial
 prompts and the original movement-generated audio. **Audio + notes** also sends
